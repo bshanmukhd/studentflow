@@ -1,0 +1,10 @@
+# docker compose up  →  http://127.0.0.1:8000
+# The port is bound to localhost only, so the app is not reachable from the network.
+services:
+  studentflow:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config

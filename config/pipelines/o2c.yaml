@@ -1,0 +1,205 @@
+# Order-to-Cash (O2C / OTC) from SE16N exports of SAP S/4HANA (SD sales, shipping, billing, FI-AR).
+# One case = one sales order. See config/pipelines/README.md for the format.
+#
+# Documents are tied to the sales order through the document flow fields of their items:
+# quotation = VBAP-VGBEL of the order item, delivery = LIPS-VGBEL, billing = VBRP-AUBEL,
+# goods issue = MATDOC-VBELN_IM (the delivery), payment = BSAD-VBELN (the billing document).
+
+id: o2c
+name: { en: "Order-to-Cash (sales and distribution)", de: "Order-to-Cash (Vertrieb)" }
+description:
+  en: "Quotation → sales order → delivery → goods issue → billing → incoming payment. One case per sales order."
+  de: "Angebot → Kundenauftrag → Lieferung → Warenausgang → Faktura → Zahlungseingang. Ein Fall je Kundenauftrag."
+process: O2C
+system_timezone: Europe/Berlin
+output_timezone: Europe/Berlin
+
+tables:
+  VBAK: { required: true, label: "Sales document headers (quotations and orders)" }
+  VBAP: { label: "Sales document items (material, quantity, reference to the quotation)" }
+  KNA1: { label: "Customer master" }
+  CDHDR: { label: "Change document headers (sales order changes)" }
+  LIKP: { label: "Delivery headers" }
+  LIPS: { label: "Delivery items (reference to the sales order)" }
+  MATDOC: { label: "Material documents (goods issue)" }
+  VBRK: { label: "Billing headers" }
+  VBRP: { label: "Billing items (reference to the sales order)" }
+  BSAD: { label: "Cleared customer items (payments)" }
+
+case:
+  from: VBAK
+  where: "coalesce(AUART, 'OR') IN ('OR', 'TA') AND coalesce(VBTYP, 'C') = 'C'"   # sales orders, not quotations
+  id: "{VBELN}"
+  keys: { so: VBELN, quotation: quotation }
+  join:
+    - { table: VBAP, match: { VBELN: VBELN }, columns: { MATNR: material, KWMENG: order_quantity, VGBEL: quotation, NETWR: item_value } }
+    - { table: KNA1, match: { KUNNR: KUNNR }, columns: { NAME1: customer_name } }
+  attributes:
+    student: ERNAM
+    sales_order: VBELN
+    customer: KUNNR
+    customer_name: customer_name
+    material: material
+    quantity: num(order_quantity)
+    net_value: num(coalesce(NETWR, item_value))
+  lookups:
+    delivery: { from: LIPS, match: { VGBEL: so }, value: VBELN }
+    billing: { from: VBRP, join: [ { table: VBRK, match: { VBELN: VBELN }, columns: { FKART: billing_type } } ],
+               where: "coalesce(billing_type, 'F2') <> 'S1'", match: { AUBEL: so }, value: VBELN }
+
+checks:
+  - name: { en: "Student number in the material matches the sales order creator", de: "Studierendennummer im Material passt zum Ersteller des Kundenauftrags" }
+    where: "ERNAM LIKE 'LEARN-%' AND material IS NOT NULL"
+    expect: "right(material, 3) = right(ERNAM, 3)"
+
+events:
+  - activity: Create Quotation
+    from: VBAK
+    where: "AUART = 'QT' OR VBTYP = 'B'"
+    match: { VBELN: quotation }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Quotation
+
+  - activity: Create Sales Order
+    from: VBAK
+    match: { VBELN: so }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Sales order
+
+  - activity: Change Sales Order
+    from: CDHDR
+    where: "OBJECTCLAS = 'VERKBELEG' AND CHANGE_IND = 'U'"
+    match: { OBJECTID: so }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID}"
+    document_type: Sales order change
+
+  - activity: Create Delivery
+    from: LIKP
+    match: { VBELN: delivery }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Delivery
+
+  - activity: Post Goods Issue
+    from: MATDOC
+    where: "BWART = '601'"
+    match: { VBELN_IM: delivery }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Reverse Goods Issue
+    from: MATDOC
+    where: "BWART = '602'"
+    match: { VBELN_IM: delivery }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Create Billing Document
+    from: VBRK
+    join:
+      - { table: VBRP, match: { VBELN: VBELN }, columns: { AUBEL: so_ref } }
+    where: "coalesce(FKART, 'F2') <> 'S1'"
+    match: { so_ref: so }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Billing document
+
+  - activity: Cancel Billing Document
+    from: VBRK
+    join:
+      - { table: VBRP, match: { VBELN: VBELN }, columns: { AUBEL: so_ref } }
+    where: "FKART = 'S1'"
+    match: { so_ref: so }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Billing document
+
+  - activity: Post Incoming Payment
+    from: BSAD
+    where: "AUGBL IS NOT NULL AND VBELN IS NOT NULL"
+    match: { VBELN: billing }
+    time: { date: AUGDT, time: "23:59:59", date_only: true }   # BSAD only has the clearing date
+    user: null
+    document: "{AUGBL}/{year(sapdate(AUGDT))}"
+    document_type: Clearing document
+    distinct: [AUGBL]
+
+derived:
+  billing_before_goods_issue: { first: Create Billing Document, before: Post Goods Issue }
+  paid: { has: Post Incoming Payment }
+  semester: { semester_of: start }
+  instructor_case: { attribute: student, in: [INSTRUCTOR] }
+
+settings:
+  student_attr: student
+  end_activities: [Post Incoming Payment]
+  instructor_users: [INSTRUCTOR]
+  instructor_attr: instructor_case
+
+target_model: sample_o2c_target.bpmn
+target_limits: { Create Delivery: 2, Post Goods Issue: 2 }
+
+# Live load: see p2p.yaml. Anchor: sales documents created by course users.
+source:
+  tables:
+    VBAK:
+      key: [VBELN]
+      fields: [AUART, VBTYP, ERDAT, ERZET, ERNAM, KUNNR, NETWR]
+      where: ["ERNAM LIKE 'LEARN-%'"]
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    VBAP:
+      key: [VBELN, POSNR]
+      fields: [MATNR, KWMENG, NETWR, VGBEL, ERDAT, ERZET]
+      where_from: { VBELN: VBAK.VBELN }
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    KNA1:
+      key: [KUNNR]
+      fields: [NAME1]                    # Global Bike demo customers only: the key comes from the training orders
+      where_from: { KUNNR: VBAK.KUNNR }
+    CDHDR:
+      key: [OBJECTCLAS, OBJECTID, CHANGENR]
+      fields: [USERNAME, UDATE, UTIME, CHANGE_IND]
+      where: ["OBJECTCLAS = 'VERKBELEG'"]
+      where_from: { OBJECTID: VBAK.VBELN }
+      delta: { fields: [UDATE, UTIME], tz: system }
+    LIPS:
+      key: [VBELN, POSNR]
+      fields: [MATNR, VGBEL, ERDAT, ERZET]
+      where_from: { VGBEL: VBAK.VBELN }
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    LIKP:
+      key: [VBELN]
+      fields: [ERDAT, ERZET, ERNAM, KUNNR]
+      where_from: { VBELN: LIPS.VBELN }
+    MATDOC:
+      key: [MBLNR, MJAHR, ZEILE]
+      fields: [BWART, MATNR, VBELN_IM, CPUDT, CPUTM, USNAM]
+      where_from: { VBELN_IM: LIPS.VBELN }
+      delta: { fields: [CPUDT, CPUTM], tz: system }
+    VBRP:
+      key: [VBELN, POSNR]
+      fields: [AUBEL, MATNR, VGBEL, ERDAT, ERZET]
+      where_from: { AUBEL: VBAK.VBELN }
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    VBRK:
+      key: [VBELN]
+      fields: [FKART, ERDAT, ERZET, ERNAM, NETWR]
+      where_from: { VBELN: VBRP.VBELN }
+    BSAD:
+      key: [BUKRS, BELNR, GJAHR, BUZEI]
+      fields: [AUGBL, AUGDT, KUNNR, VBELN]
+      where_from: { VBELN: VBRK.VBELN }
+      delta: { fields: [AUGDT], tz: system }

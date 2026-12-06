@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "api", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd backend && SF_RELOAD=1 SF_SELF_CHECK_ENABLED=1 $HOME/.local/bin/uv run studentflow"], "port": 8000 },
+    { "name": "web", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd frontend && PATH=$HOME/.local/node/current/bin:$PATH npm run dev -- --host 127.0.0.1"], "port": 5173 }
+  ]
+}

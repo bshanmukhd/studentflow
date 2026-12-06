@@ -1,0 +1,426 @@
+# Knowledge base: BPRO U03 Integrated Make To Order Production (client 101).
+# Source: 03-BPRO-U03-Integrated_MadeToOrder Production_EN_V2.03 (section numbers in `source`).
+# Field names, buttons and values are taken from the tutorial only. SAP field and button names stay in English in
+# the German texts, as on the screens. Entries marked needs_review are shown with "Ask your tutor if unsure".
+# Placeholders: {sales_order} {delivery} {production_order} {po} {pr} {material} {customer} {operation} {part}
+# {user_no} (## of BPRO-##) and any other case attribute or document type of the student's case.
+exercise:
+  id: bpro_u03_mto
+  name: {en: "BPRO U03 Make-to-Order", de: "BPRO U03 Kundenauftragsfertigung"}
+  process: MTO
+  id_prefix: "BPRO-"
+  id_digits: 2
+  source: "03-BPRO-U03 Integrated Make To Order Production, V2.03"
+
+entries:
+  - id: create_sales_order
+    activity: "^create sales order"
+    tcode: VA01
+    tcode_name: {en: "Create Sales Order", de: "Kundenauftrag anlegen"}
+    source: "U03 3.4.1"
+    steps:
+      en:
+        - "Open transaction VA01."
+        - "Select [OR] as the sales order type and press Enter."
+        - "Enter your customer BP-KUN-{user_no} and a customer reference of your choice. The required delivery date should be in the next 3 working days. Press Enter."
+        - "Enter your motorbike BP-MBIKE-{user_no} with an order quantity of 10 pieces and press Enter."
+        - "The availability check opens because no motorbikes are in stock: accept the delivery proposal for complete delivery (middle green check mark)."
+        - "Save the sales order and note its number."
+      de:
+        - "Öffne die Transaktion VA01."
+        - "Wähle als Auftragsart [OR] und drücke Enter."
+        - "Gib deinen Kunden BP-KUN-{user_no} und eine beliebige Kundenreferenz ein. Das Wunschlieferdatum liegt in den nächsten 3 Arbeitstagen. Drücke Enter."
+        - "Gib dein Motorrad BP-MBIKE-{user_no} mit der Auftragsmenge 10 Stück ein und drücke Enter."
+        - "Die Verfügbarkeitsprüfung erscheint, weil keine Motorräder auf Lager sind: Übernimm den Vorschlag für die Komplettlieferung (mittleres grünes Häkchen)."
+        - "Sichere den Kundenauftrag und notiere die Nummer."
+    enter:
+      - {field: {en: "Order Type", de: "Order Type (Auftragsart)"}, value: "OR"}
+      - {field: {en: "Customer", de: "Kunde"}, value: "BP-KUN-{user_no}"}
+      - {field: {en: "Material", de: "Material"}, value: "BP-MBIKE-{user_no}"}
+      - {field: {en: "Order quantity", de: "Auftragsmenge"}, value: "10"}
+    then: {en: "Accept the delivery proposal for complete delivery, then click Save.", de: "Den Vorschlag für die Komplettlieferung übernehmen, dann sichern."}
+    check: {en: "MD04 for BP-MBIKE-{user_no}, plant 1000, shows the requirement of 10 pieces from your sales order.", de: "MD04 für BP-MBIKE-{user_no}, Werk 1000, zeigt den Bedarf von 10 Stück aus deinem Kundenauftrag."}
+    common_mistakes:
+      - {en: "Item conditions should show the price of 4,000 € per piece that you created as master data. If not, check your condition record.", de: "Die Positionskonditionen sollten den Preis von 4.000 € pro Stück aus deinen Stammdaten zeigen. Wenn nicht, prüfe deinen Konditionssatz."}
+    keywords: [sales order, customer order, kundenauftrag, auftrag anlegen, va01, order type, auftragsart, availability check, verfügbarkeitsprüfung]
+
+  - id: run_mrp
+    activity: "mrp"
+    tcode: MD02
+    tcode_name: {en: "Multilevel Single-Item Planning (MRP run)", de: "Mehrstufige Einzelplanung (MRP-Lauf)"}
+    source: "U03 3.5, 3.5.1"
+    prerequisites: {en: "Your sales order {sales_order} exists.", de: "Dein Kundenauftrag {sales_order} ist angelegt."}
+    steps:
+      en:
+        - "Open transaction MD02."
+        - "Plan your motorbike BP-MBIKE-{user_no} in plant 1000."
+        - "In the field Create Purchase Req., select [1] Purchase requisitions."
+        - "In the box Process Control Parameters, activate the checkbox 'Also Plan unchanged Components'."
+        - "Press Enter. The system warns you to check your input: confirm with Enter again."
+      de:
+        - "Öffne die Transaktion MD02."
+        - "Plane dein Motorrad BP-MBIKE-{user_no} im Werk 1000."
+        - "Wähle im Feld Create Purchase Req. den Wert [1] Purchase requisitions."
+        - "Aktiviere im Bereich Process Control Parameters das Kästchen 'Also Plan unchanged Components'."
+        - "Drücke Enter. Das System bittet dich, die Eingaben zu prüfen: nochmals mit Enter bestätigen."
+    enter:
+      - {field: {en: "Material / Plant", de: "Material / Werk"}, value: "BP-MBIKE-{user_no} / 1000"}
+      - {field: {en: "Create Purchase Req.", de: "Create Purchase Req."}, value: "1"}
+      - {field: {en: "Also Plan unchanged Components", de: "Also Plan unchanged Components"}, value: "✓"}
+    then: {en: "Press Enter twice to run the planning.", de: "Zweimal Enter drücken, um die Planung zu starten."}
+    check: {en: "Expected result: 5 materials planned, 4 dependent requirements, 3 planned orders, 2 purchase requisitions. MD04 for BP-MBIKE-{user_no} now shows a planned order [PldOrd].", de: "Erwartet: 5 Materialien geplant, 4 Sekundärbedarfe, 3 Planaufträge, 2 Bestellanforderungen. MD04 für BP-MBIKE-{user_no} zeigt jetzt einen Planauftrag [PldOrd]."}
+    keywords: [mrp, mrp run, md02, planning, planning run, disposition, planungslauf, bedarfsplanung, planned order, planauftrag]
+
+  - id: frame_requisition
+    activity: "^create purchase requisition"
+    rules: [po_without_pr]
+    tcode: MD04
+    tcode_name: {en: "Stock/Requirements List (convert planned order to purchase requisition)", de: "Bedarfs-/Bestandsliste (Planauftrag in Bestellanforderung umsetzen)"}
+    source: "U03 3.5.2"
+    prerequisites: {en: "The MRP run (MD02) is done. It creates the requisitions for engine block and camshaft itself; only the frame's planned order is converted by hand.", de: "Der MRP-Lauf (MD02) ist erledigt. Er legt die Bestellanforderungen für Motorblock und Nockenwelle selbst an; nur der Planauftrag des Rahmens wird von Hand umgesetzt."}
+    steps:
+      en:
+        - "Open transaction MD04."
+        - "Enter your material BP-FRAME-{user_no} and plant 1000, then press Enter."
+        - "Double-click the line with the planned order. The popup Additional Data for MRP Element opens."
+        - "Click the button to convert the planned order to a purchase requisition."
+        - "In Convert Plan Order into Purch.Req.: Details, click Save."
+      de:
+        - "Öffne die Transaktion MD04."
+        - "Gib dein Material BP-FRAME-{user_no} und das Werk 1000 ein und drücke Enter."
+        - "Doppelklicke auf die Zeile mit dem Planauftrag. Das Fenster Additional Data for MRP Element öffnet sich."
+        - "Klicke auf die Schaltfläche, die den Planauftrag in eine Bestellanforderung umsetzt."
+        - "Klicke im Bild Convert Plan Order into Purch.Req.: Details auf Sichern."
+    enter:
+      - {field: {en: "Material / Plant", de: "Material / Werk"}, value: "BP-FRAME-{user_no} / 1000"}
+    then: {en: "Double-click the planned order, convert it to a purchase requisition and save.", de: "Den Planauftrag doppelklicken, in eine Bestellanforderung umsetzen und sichern."}
+    check: {en: "After refreshing MD04, the purchase requisition [PurRqs] appears.", de: "Nach dem Aktualisieren von MD04 erscheint die Bestellanforderung [PurRqs]."}
+    keywords: [purchase requisition, requisition, bestellanforderung, banf, frame, rahmen, convert planned order to purchase requisition, planauftrag in bestellanforderung]
+
+  - id: assign_source
+    activity: "^assign source of supply"
+    tcode: ME57
+    tcode_name: {en: "Assign and Process Purchase Requisitions", de: "Bestellanforderungen zuordnen und bearbeiten"}
+    source: "U03 3.6.1.1"
+    prerequisites: {en: "Your purchase requisitions exist (MRP run and frame conversion).", de: "Deine Bestellanforderungen sind angelegt (MRP-Lauf und Umsetzung des Rahmens)."}
+    steps:
+      en:
+        - "Open transaction ME57."
+        - "Set Scope of List to ALV, enter your purchasing group E{user_no} and tick the checkbox that also shows already assigned requisitions. Execute."
+        - "Close the area [Assignments] and open [Item Overview] and [Item Detail]; in Item Detail, open the tab [Source of Supply]."
+        - "Mark the requisition for BP-EBLOCK-{user_no} and press 'Assign source of supply'. Reset the warnings."
+        - "Mark the requisition for BP-CSHAFT-{user_no} and press 'Assign source of supply'. Run the price simulation (Incl. cash discount, Delivery costs, Effective price) and choose the cheapest source, which should be BP-LIE2-{user_no} with the info record."
+        - "Save the assignment."
+      de:
+        - "Öffne die Transaktion ME57."
+        - "Setze Scope of List auf ALV, gib deine Einkäufergruppe E{user_no} ein und setze das Häkchen, damit auch schon zugeordnete Bestellanforderungen angezeigt werden. Ausführen."
+        - "Schließe den Bereich [Assignments] und öffne [Item Overview] und [Item Detail]; öffne im Item Detail die Registerkarte [Source of Supply]."
+        - "Markiere die Bestellanforderung für BP-EBLOCK-{user_no} und drücke 'Assign source of supply'. Setze die Warnungen zurück."
+        - "Markiere die Bestellanforderung für BP-CSHAFT-{user_no} und drücke 'Assign source of supply'. Führe die Preissimulation aus (Incl. cash discount, Delivery costs, Effective price) und wähle die günstigste Bezugsquelle, das sollte BP-LIE2-{user_no} mit dem Infosatz sein."
+        - "Sichere die Zuordnung."
+    enter:
+      - {field: {en: "Scope of List", de: "Scope of List"}, value: "ALV"}
+      - {field: {en: "Purchasing group", de: "Einkäufergruppe"}, value: "E{user_no}"}
+    then: {en: "Assign a source of supply to each requisition, choose the cheapest for the camshaft, then save.", de: "Jeder Bestellanforderung eine Bezugsquelle zuordnen, für die Nockenwelle die günstigste wählen, dann sichern."}
+    check: {en: "In [Assignments], BP-LIE1-{user_no} has the requisitions for BP-EBLOCK-{user_no} and BP-FRAME-{user_no} (quantity contract), and BP-LIE2-{user_no} has BP-CSHAFT-{user_no} (info record).", de: "Unter [Assignments] hat BP-LIE1-{user_no} die Bestellanforderungen für BP-EBLOCK-{user_no} und BP-FRAME-{user_no} (Mengenkontrakt) und BP-LIE2-{user_no} die für BP-CSHAFT-{user_no} (Infosatz)."}
+    keywords: [source of supply, bezugsquelle, assign, zuordnen, me57, vendor, lieferant, price simulation, preissimulation, contract, kontrakt, info record, infosatz]
+
+  - id: create_po
+    activity: "^create purchase order"
+    tcode: ME58
+    tcode_name: {en: "Create Purchase Order via Requisition Assignment List", de: "Bestellung über Zuordnungsliste anlegen"}
+    source: "U03 3.6.1.2"
+    prerequisites: {en: "Sources of supply are assigned in ME57.", de: "Die Bezugsquellen sind in ME57 zugeordnet."}
+    steps:
+      en:
+        - "Open transaction ME58."
+        - "Enter your purchasing group E{user_no} and execute."
+        - "Mark all lines with requisitions under supplier BP-LIE1-{user_no} and create the purchase order with the button."
+        - "Confirm the warnings in the status bar with Enter, save the purchase order and note its number."
+        - "Back in the list, do the same for the requisition under supplier BP-LIE2-{user_no}."
+      de:
+        - "Öffne die Transaktion ME58."
+        - "Gib deine Einkäufergruppe E{user_no} ein und führe aus."
+        - "Markiere alle Zeilen mit Bestellanforderungen unter dem Lieferanten BP-LIE1-{user_no} und lege mit der Schaltfläche die Bestellung an."
+        - "Bestätige die Warnungen in der Statusleiste mit Enter, sichere die Bestellung und notiere die Nummer."
+        - "Zurück in der Liste machst du dasselbe für die Bestellanforderung unter BP-LIE2-{user_no}."
+    enter:
+      - {field: {en: "Purchasing group", de: "Einkäufergruppe"}, value: "E{user_no}"}
+    then: {en: "Mark the requisitions of one supplier, create the purchase order, save. Repeat for the second supplier.", de: "Bestellanforderungen eines Lieferanten markieren, Bestellung anlegen, sichern. Für den zweiten Lieferanten wiederholen."}
+    check: {en: "After refreshing MD04, the requisitions [PurRqs] are replaced by purchase orders [POitem].", de: "Nach dem Aktualisieren von MD04 sind die Bestellanforderungen [PurRqs] durch Bestellungen [POitem] ersetzt."}
+    common_mistakes:
+      - {en: "If the requisitions were not added to the purchase order automatically, adopt them (Adopt button, or drag them onto the shopping cart).", de: "Wurden die Bestellanforderungen nicht automatisch in die Bestellung übernommen, übernimm sie (Adopt oder per Drag & Drop auf den Einkaufswagen)."}
+    keywords: [purchase order, bestellung, me58, create po, bestellung anlegen, assignment list, zuordnungsliste]
+
+  - id: post_gr
+    activity: "^post goods receipt"
+    tcode: MIGO
+    tcode_name: {en: "Goods Receipt for Purchase Order", de: "Wareneingang zur Bestellung"}
+    source: "U03 3.6.1.4"
+    prerequisites: {en: "Your purchase orders exist.", de: "Deine Bestellungen sind angelegt."}
+    order_hint: {en: "Post the goods receipts before you create the engine production order: its components must be in stock.", de: "Buche die Wareneingänge, bevor du den Fertigungsauftrag für den Motor anlegst: die Komponenten müssen auf Lager sein."}
+    steps:
+      en:
+        - "Open transaction MIGO."
+        - "Select [A01] Goods Receipt in the first field and [R01] Purchase Order in the second. Enter your purchase order number {po} and press Enter."
+        - "Enter a number of your choice in Delivery Note (for example LS-{user_no}-01)."
+        - "Set the checkbox OK in every line (for the active line: Item OK at the bottom of the item details). Press Enter."
+        - "Post the goods receipt and note the material document number."
+        - "Repeat for your second purchase order."
+      de:
+        - "Öffne die Transaktion MIGO."
+        - "Wähle im ersten Feld [A01] Goods Receipt und im zweiten [R01] Purchase Order. Gib deine Bestellnummer {po} ein und drücke Enter."
+        - "Gib im Feld Delivery Note eine beliebige Nummer ein (z. B. LS-{user_no}-01)."
+        - "Setze in jeder Zeile das Häkchen OK (für die aktive Zeile: Item OK unten in den Positionsdetails). Drücke Enter."
+        - "Buche den Wareneingang und notiere die Materialbelegnummer."
+        - "Wiederhole das für deine zweite Bestellung."
+    enter:
+      - {field: {en: "Action / Reference", de: "Action / Reference"}, value: "A01 Goods Receipt / R01 Purchase Order"}
+      - {field: {en: "Purchase order", de: "Bestellung"}, value: "{po}"}
+      - {field: {en: "Delivery Note", de: "Delivery Note"}, value: "LS-{user_no}-01"}
+    then: {en: "Set OK in every line, then Post.", de: "In jeder Zeile OK setzen, dann buchen."}
+    check: {en: "After refreshing MD04, the purchase orders [POitem] are replaced by stock and the components show green lights.", de: "Nach dem Aktualisieren von MD04 sind die Bestellungen [POitem] durch Bestand ersetzt, die Komponenten haben grüne Ampeln."}
+    common_mistakes:
+      - {en: "You can only post when every item has the status OK.", de: "Buchen geht erst, wenn jede Position auf OK steht."}
+    keywords: [goods receipt, wareneingang, migo, delivery note, lieferschein, purchase order receipt, item ok]
+
+  - id: production_order
+    activity: "^(create|release) production order"
+    rules: [not_released_first]
+    tcode: MD04
+    tcode_name: {en: "Stock/Requirements List (convert planned order to production order)", de: "Bedarfs-/Bestandsliste (Planauftrag in Fertigungsauftrag umsetzen)"}
+    source: "U03 3.7.1.1, 3.7.2.1"
+    prerequisites: {en: "The components are in stock (goods receipts posted). For the motorbike, the engines must be finished first.", de: "Die Komponenten sind auf Lager (Wareneingänge gebucht). Für das Motorrad müssen zuerst die Motoren fertig sein."}
+    order_hint: {en: "Produce the engine first (BP-ENGINE-{user_no}), then the motorbike (BP-MBIKE-{user_no}).", de: "Erst den Motor fertigen (BP-ENGINE-{user_no}), dann das Motorrad (BP-MBIKE-{user_no})."}
+    steps:
+      en:
+        - "Open transaction MD04."
+        - "Enter the material (BP-ENGINE-{user_no} for the engine, BP-MBIKE-{user_no} for the motorbike) and plant 1000, then press Enter."
+        - "Double-click the line with the planned order and click the button to convert it to a production order."
+        - "Check the availability of the components with the button; the status bar should say that all materials are available."
+        - "Release the order, save it and note the production order number."
+      de:
+        - "Öffne die Transaktion MD04."
+        - "Gib das Material ein (BP-ENGINE-{user_no} für den Motor, BP-MBIKE-{user_no} für das Motorrad) und Werk 1000, dann Enter."
+        - "Doppelklicke auf den Planauftrag und klicke auf die Schaltfläche, die ihn in einen Fertigungsauftrag umsetzt."
+        - "Prüfe mit der Schaltfläche die Verfügbarkeit der Komponenten; die Statusleiste sollte melden, dass alle Materialien verfügbar sind."
+        - "Gib den Auftrag frei, sichere ihn und notiere die Fertigungsauftragsnummer."
+    enter:
+      - {field: {en: "Material / Plant", de: "Material / Werk"}, value: "BP-ENGINE-{user_no} or BP-MBIKE-{user_no} / 1000"}
+    then: {en: "Convert the planned order, check availability, release, save.", de: "Planauftrag umsetzen, Verfügbarkeit prüfen, freigeben, sichern."}
+    check: {en: "After refreshing MD04, the planned order is replaced by your production order [PrdOrd].", de: "Nach dem Aktualisieren von MD04 ist der Planauftrag durch deinen Fertigungsauftrag [PrdOrd] ersetzt."}
+    common_mistakes:
+      - {en: "Engine blocks or camshafts listed as missing parts: check that procurement and goods receipt were successful.", de: "Motorblöcke oder Nockenwellen als Fehlteile: prüfe, ob Beschaffung und Wareneingang geklappt haben."}
+    keywords: [production order, fertigungsauftrag, convert, umsetzen, release, freigeben, freigabe, availability, verfügbarkeit, engine order, motorbike order]
+
+  - id: confirm_operation
+    activity: "^confirm operation"
+    rules: [operation_not_confirmed]
+    tcode: CO11N
+    tcode_name: {en: "Confirmation for Operation (Time Ticket)", de: "Rückmeldung zum Vorgang (Zeitrückmeldung)"}
+    source: "U03 3.7.1.3, 3.7.2.3, 3.7.2.4"
+    prerequisites: {en: "Your production order {production_order} is released.", de: "Dein Fertigungsauftrag {production_order} ist freigegeben."}
+    order_hint: {en: "Confirm the operations in routing order (0010 before 0020). Only after the last operation of the motorbike are the motorbikes in stock and can be delivered.", de: "Melde die Vorgänge in der Reihenfolge des Arbeitsplans zurück (0010 vor 0020). Erst nach dem letzten Vorgang des Motorrads sind die Motorräder auf Lager und können geliefert werden."}
+    steps:
+      en:
+        - "Open transaction CO11N."
+        - "In the field Order, enter your production order {production_order} and press Enter."
+        - "Enter operation {operation} and make sure Sequence is 0. Select confirmation type X Final confirmation."
+        - "Copy the planned values as actual values; change yield or times only if they differ."
+        - "Click the Goods Movements button and confirm the warnings with Enter."
+        - "Save the confirmation."
+      de:
+        - "Öffne die Transaktion CO11N."
+        - "Gib im Feld Order deinen Fertigungsauftrag {production_order} ein und drücke Enter."
+        - "Gib den Vorgang {operation} ein und achte darauf, dass Sequence 0 ist. Wähle als Rückmeldeart X Final confirmation."
+        - "Übernimm die Planwerte als Istwerte; ändere Ausbeute oder Zeiten nur, wenn sie abweichen."
+        - "Klicke auf die Schaltfläche Goods Movements und bestätige die Warnungen mit Enter."
+        - "Sichere die Rückmeldung."
+    enter:
+      - {field: {en: "Order", de: "Order (Auftrag)"}, value: "{production_order}"}
+      - {field: {en: "Operation / Sequence", de: "Operation / Sequence"}, value: "{operation} / 0"}
+      - {field: {en: "Confirmation type", de: "Rückmeldeart"}, value: "X Final confirmation"}
+    then: {en: "Display the goods movements, confirm the warnings with Enter, then Save.", de: "Warenbewegungen anzeigen, Warnungen mit Enter bestätigen, dann sichern."}
+    check: {en: "After refreshing MD04, the production order is replaced by stock [Stock].", de: "Nach dem Aktualisieren von MD04 ist der Fertigungsauftrag durch Bestand [Stock] ersetzt."}
+    common_mistakes:
+      - {en: "The goods movements are only posted if you display them (Goods Movements button) before saving; otherwise you get an error message after saving.", de: "Die Warenbewegungen werden nur gebucht, wenn du sie vor dem Sichern anzeigst (Schaltfläche Goods Movements); sonst kommt nach dem Sichern eine Fehlermeldung."}
+    keywords: [confirmation, confirm, rückmeldung, rückmelden, co11n, operation, vorgang, time ticket, final confirmation, endrückmeldung, sequence]
+
+  - id: gi_for_production
+    activity: "^goods issue for production"
+    tcode: CO11N
+    tcode_name: {en: "Confirmation for Operation (goods issue of components)", de: "Rückmeldung zum Vorgang (Warenausgang der Komponenten)"}
+    source: "U03 3.7.1.3, 3.7.2.3"
+    prerequisites: {en: "The components are in stock and the production order {production_order} is released.", de: "Die Komponenten sind auf Lager und der Fertigungsauftrag {production_order} ist freigegeben."}
+    steps:
+      en:
+        - "In this tutorial, the components are issued during the confirmation in CO11N, not separately."
+        - "Open CO11N, enter your production order {production_order} and the operation, and select X Final confirmation."
+        - "Click the Goods Movements button: the components to be withdrawn from stock are listed. Confirm the warnings with Enter."
+        - "Save. The goods issue is posted together with the confirmation."
+      de:
+        - "In diesem Tutorial werden die Komponenten bei der Rückmeldung in CO11N entnommen, nicht separat."
+        - "Öffne CO11N, gib deinen Fertigungsauftrag {production_order} und den Vorgang ein und wähle X Final confirmation."
+        - "Klicke auf Goods Movements: die zu entnehmenden Komponenten werden angezeigt. Warnungen mit Enter bestätigen."
+        - "Sichern. Der Warenausgang wird zusammen mit der Rückmeldung gebucht."
+    enter:
+      - {field: {en: "Order", de: "Order (Auftrag)"}, value: "{production_order}"}
+    then: {en: "Display the goods movements, then Save.", de: "Warenbewegungen anzeigen, dann sichern."}
+    check: {en: "After refreshing MD04, the components of the order are no longer listed.", de: "Nach dem Aktualisieren von MD04 sind die Komponenten des Auftrags nicht mehr aufgeführt."}
+    common_mistakes:
+      - {en: "Goods movements are only posted if you display them before saving.", de: "Warenbewegungen werden nur gebucht, wenn du sie vor dem Sichern anzeigst."}
+    keywords: [goods issue for production, component, komponente, materialentnahme, withdrawal, goods movements, warenbewegung, backflush]
+
+  - id: gr_production_order
+    activity: "^goods receipt production order"
+    rules: [gr_before_confirmation]
+    tcode: CO11N
+    tcode_name: {en: "Confirmation of the last operation (goods receipt of the product)", de: "Rückmeldung des letzten Vorgangs (Wareneingang des Produkts)"}
+    source: "U03 3.7.2.4"
+    steps:
+      en:
+        - "The finished product goes to stock when you confirm the last operation of the order in CO11N."
+        - "Open CO11N, enter your production order {production_order}, operation 0020 (last operation), Sequence 0 and X Final confirmation."
+        - "Click the Goods Movements button: the product to be put into stock is listed. Confirm the warnings with Enter."
+        - "Save. This confirms the last operation and the complete production order."
+      de:
+        - "Das fertige Produkt kommt auf Lager, wenn du den letzten Vorgang des Auftrags in CO11N zurückmeldest."
+        - "Öffne CO11N, gib deinen Fertigungsauftrag {production_order}, den Vorgang 0020 (letzter Vorgang), Sequence 0 und X Final confirmation ein."
+        - "Klicke auf Goods Movements: das einzulagernde Produkt wird angezeigt. Warnungen mit Enter bestätigen."
+        - "Sichern. Damit sind der letzte Vorgang und der ganze Fertigungsauftrag zurückgemeldet."
+    enter:
+      - {field: {en: "Order / Operation", de: "Order / Operation"}, value: "{production_order} / 0020"}
+    then: {en: "Display the goods movements, then Save.", de: "Warenbewegungen anzeigen, dann sichern."}
+    check: {en: "After refreshing MD04, the production order is replaced by stock [Stock].", de: "Nach dem Aktualisieren von MD04 ist der Fertigungsauftrag durch Bestand [Stock] ersetzt."}
+    keywords: [goods receipt production, product to stock, einlagerung, wareneingang fertigungsauftrag, last operation, letzter vorgang]
+
+  - id: create_delivery
+    activity: "^create delivery"
+    tcode: VL01N
+    tcode_name: {en: "Create Outbound Delivery with Order Reference", de: "Auslieferung mit Bezug zum Auftrag anlegen"}
+    source: "U03 3.8.1"
+    prerequisites: {en: "The motorbikes are in stock: the last operation of the motorbike order is confirmed.", de: "Die Motorräder sind auf Lager: der letzte Vorgang des Motorradauftrags ist zurückgemeldet."}
+    steps:
+      en:
+        - "Open transaction VL01N."
+        - "Enter shipping point 1000 and, as selection date, the last working day of the following month."
+        - "Enter your sales order {sales_order} and press Enter."
+        - "Switch to the tab Picking and enter the full quantity as picked quantity. Press Enter."
+        - "Save the delivery and note the delivery number."
+      de:
+        - "Öffne die Transaktion VL01N."
+        - "Gib die Versandstelle 1000 ein und als Selektionsdatum den letzten Arbeitstag des Folgemonats."
+        - "Gib deinen Kundenauftrag {sales_order} ein und drücke Enter."
+        - "Wechsle auf die Registerkarte Picking und trage die volle Menge als Kommissioniermenge ein. Enter."
+        - "Sichere die Lieferung und notiere die Liefernummer."
+    enter:
+      - {field: {en: "Shipping point", de: "Versandstelle"}, value: "1000"}
+      - {field: {en: "Selection date", de: "Selektionsdatum"}, value: "last working day of next month"}
+      - {field: {en: "Sales order", de: "Kundenauftrag"}, value: "{sales_order}"}
+      - {field: {en: "Picking tab: picked quantity", de: "Registerkarte Picking: Kommissioniermenge"}, value: "full quantity (10)"}
+    then: {en: "Save the delivery.", de: "Die Lieferung sichern."}
+    check: {en: "VA03 → document flow for order {sales_order} shows the outbound delivery.", de: "VA03 → Belegfluss zum Auftrag {sales_order} zeigt die Auslieferung."}
+    common_mistakes:
+      - {en: "Picked quantity left empty on the Picking tab: enter the full quantity, otherwise the goods issue cannot be posted.", de: "Kommissioniermenge auf der Registerkarte Picking leer gelassen: volle Menge eintragen, sonst lässt sich der Warenausgang nicht buchen."}
+    keywords: [delivery, lieferung, auslieferung, outbound delivery, vl01n, picking, picked quantity, kommissionierung, kommissioniermenge, shipping point, versandstelle]
+
+  - id: post_goods_issue
+    activity: "^post goods issue"
+    rules: [goods_issue_missing, billing_before_gi]
+    tcode: VL02N
+    tcode_name: {en: "Change Outbound Delivery (Post Goods Issue)", de: "Auslieferung ändern (Warenausgang buchen)"}
+    source: "U03 3.8.2"
+    prerequisites: {en: "Your delivery {delivery} is fully picked, and the motorbikes are in stock (last operation confirmed).", de: "Deine Lieferung {delivery} ist vollständig kommissioniert und die Motorräder sind auf Lager (letzter Vorgang zurückgemeldet)."}
+    order_hint: {en: "Post the goods issue before you create the billing document.", de: "Buche den Warenausgang, bevor du die Faktura anlegst."}
+    steps:
+      en:
+        - "Open transaction VL02N."
+        - "Enter your delivery {delivery} and press Enter."
+        - "Click 'Post Goods Issue'."
+      de:
+        - "Öffne die Transaktion VL02N."
+        - "Gib deine Lieferung {delivery} ein und drücke Enter."
+        - "Klicke auf 'Post Goods Issue'."
+    enter:
+      - {field: {en: "Outbound Delivery", de: "Auslieferung"}, value: "{delivery}"}
+    then: {en: "Click 'Post Goods Issue'.", de: "Auf 'Post Goods Issue' klicken."}
+    check: {en: "VA03 → document flow for order {sales_order} shows the goods issue.", de: "VA03 → Belegfluss zum Auftrag {sales_order} zeigt den Warenausgang."}
+    common_mistakes:
+      - {en: "Picked quantity left empty on the Picking tab of the delivery: enter the full quantity first.", de: "Kommissioniermenge in der Lieferung leer gelassen: zuerst die volle Menge eintragen."}
+    keywords: [goods issue, warenausgang, post goods issue, warenausgang buchen, vl02n, enter the delivery, lieferung ein, lieferung eingeben, delivery number, liefernummer]
+
+  - id: billing
+    activity: "billing"
+    tcode: VF01
+    tcode_name: {en: "Create Billing Document", de: "Faktura anlegen"}
+    source: "U03 3.8.3"
+    prerequisites: {en: "The goods issue for delivery {delivery} is posted.", de: "Der Warenausgang zur Lieferung {delivery} ist gebucht."}
+    steps:
+      en:
+        - "Open transaction VF01."
+        - "Enter your outbound delivery {delivery} in the column Document and press Enter."
+        - "Check the items and the amount, then save and note the invoice number."
+      de:
+        - "Öffne die Transaktion VF01."
+        - "Gib deine Auslieferung {delivery} in der Spalte Document ein und drücke Enter."
+        - "Prüfe Positionen und Betrag, sichere und notiere die Rechnungsnummer."
+    enter:
+      - {field: {en: "Document", de: "Document (Beleg)"}, value: "{delivery}"}
+    then: {en: "Press Enter, then Save.", de: "Enter drücken, dann sichern."}
+    check: {en: "VA03 → document flow for order {sales_order} shows the invoice.", de: "VA03 → Belegfluss zum Auftrag {sales_order} zeigt die Rechnung."}
+    keywords: [billing, invoice, faktura, rechnung, vf01, billing document, fakturieren]
+
+  - id: document_flow
+    activity: "^display document flow"
+    tcode: VA03
+    tcode_name: {en: "Display Sales Order (document flow)", de: "Kundenauftrag anzeigen (Belegfluss)"}
+    source: "U03 3.8.4"
+    steps:
+      en:
+        - "Open transaction VA03."
+        - "Enter your sales order {sales_order} and click the document flow button."
+      de:
+        - "Öffne die Transaktion VA03."
+        - "Gib deinen Kundenauftrag {sales_order} ein und klicke auf die Schaltfläche für den Belegfluss."
+    enter:
+      - {field: {en: "Order", de: "Auftrag"}, value: "{sales_order}"}
+    then: {en: "Click the document flow button.", de: "Auf die Schaltfläche für den Belegfluss klicken."}
+    check: {en: "The list shows all documents from the sales order to the accounting document.", de: "Die Liste zeigt alle Belege vom Kundenauftrag bis zum Buchhaltungsbeleg."}
+    keywords: [document flow, belegfluss, va03, check my documents, belege prüfen, overview]
+
+  - id: final_check
+    activity: "^final check"
+    tcode: MD04
+    tcode_name: {en: "Stock/Requirements List, collective access (final check)", de: "Bedarfs-/Bestandsliste, Sammelzugriff (Abschlussprüfung)"}
+    source: "U03 3.9.1"
+    steps:
+      en:
+        - "Open transaction MD04 and select the tab 'Collective access'."
+        - "Enter plant 1000 and your MRP controller C{user_no}, then press Enter."
+        - "All your materials are listed. Plant stock must be 0 and columns 1 to 8 must be empty for every material."
+      de:
+        - "Öffne die Transaktion MD04 und wähle die Registerkarte 'Collective access'."
+        - "Gib Werk 1000 und deinen Disponenten C{user_no} ein und drücke Enter."
+        - "Alle deine Materialien werden angezeigt. Der Werksbestand muss 0 sein und die Spalten 1 bis 8 müssen bei jedem Material leer sein."
+    enter:
+      - {field: {en: "Plant / MRP controller", de: "Werk / Disponent"}, value: "1000 / C{user_no}"}
+    then: {en: "Press Enter and check stock and columns 1 to 8.", de: "Enter drücken, Bestand und Spalten 1 bis 8 prüfen."}
+    check: {en: "Stock 0 and no MRP elements left means the scenario is complete. If not, find the step that was not done and rework it.", de: "Bestand 0 und keine Dispoelemente mehr heißt: Szenario abgeschlossen. Sonst den fehlenden Schritt finden und nacharbeiten."}
+    common_mistakes:
+      - {en: "Materials missing from the list: check that MRP controller C{user_no} is entered in the MRP 1 view of the material master.", de: "Materialien fehlen in der Liste: prüfe, ob der Disponent C{user_no} in der Sicht MRP 1 des Materialstamms eingetragen ist."}
+    keywords: [final check, abschluss, collective access, sammelzugriff, stock zero, bestand null, am i done, bin ich fertig, mrp controller, disponent]
+
+errors:
+  - id: missing_parts
+    tcode: MD04
+    match: [missing part, fehlteil]
+    message: {en: "Missing parts", de: "Fehlteile"}
+    cause: {en: "Components of the production order are not in stock.", de: "Komponenten des Fertigungsauftrags sind nicht auf Lager."}
+    fix: {en: "Check that the purchase orders were created (ME58) and the goods receipts posted (MIGO). For the motorbike, the engine order must be fully confirmed first.", de: "Prüfe, ob die Bestellungen angelegt (ME58) und die Wareneingänge gebucht (MIGO) sind. Für das Motorrad muss der Motorauftrag zuerst vollständig zurückgemeldet sein."}
+  - id: deficit_stock
+    tcode: VL02N
+    match: ["deficit of", "fehlmenge", "m7021", "m7 021"]
+    message: {en: "Deficit of ... unrestricted-use stock", de: "Fehlmenge ... frei verwendbarer Bestand"}
+    cause: {en: "There is not enough stock for the posting, usually because an earlier step (goods receipt or the last confirmation) is missing.", de: "Für die Buchung ist nicht genug Bestand da, meist weil ein früherer Schritt (Wareneingang oder letzte Rückmeldung) fehlt."}
+    fix: {en: "Check in MD04 which material is missing and do the earlier step first: goods receipt (MIGO) for purchased parts, confirmation of the last operation (CO11N) for engines and motorbikes.", de: "Prüfe in MD04, welches Material fehlt, und erledige zuerst den früheren Schritt: Wareneingang (MIGO) für Kaufteile, Rückmeldung des letzten Vorgangs (CO11N) für Motoren und Motorräder."}
+    needs_review: true

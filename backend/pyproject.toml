@@ -1,0 +1,38 @@
+[project]
+name = "studentflow"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "apscheduler>=3.11.3",
+    "duckdb>=2.0.1",
+    "fastapi>=0.165.0",
+    "keyring>=25.7.0",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "pm4py>=2.7.23.16",
+    "pyarrow>=26.0.1",
+    "python-multipart>=0.0.34",
+    "pyyaml>=6.0.4",
+    "reportlab>=5.1.3",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+studentflow = "studentflow:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "httpx2>=2.17.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::PendingDeprecationWarning"]

@@ -1,0 +1,226 @@
+# Procure-to-Pay from SE16N exports of SAP S/4HANA (purchasing, goods receipt, invoice, payment).
+# One case = one purchase order item. See config/pipelines/README.md for the format.
+
+id: p2p
+name: { en: "Procure-to-Pay (MM purchasing)", de: "Procure-to-Pay (Einkauf)" }
+description:
+  en: "Purchase requisition → RFQs and quotations → purchase order → goods receipt → invoice → payment. One case per PO item."
+  de: "Bestellanforderung → Anfragen und Angebote → Bestellung → Wareneingang → Rechnung → Zahlung. Ein Fall je Bestellposition."
+process: P2P
+system_timezone: Europe/Berlin   # CDHDR, EKBE and BKPF times are SAP system time
+output_timezone: Europe/Berlin
+
+tables:
+  EKPO: { required: true, label: "Purchasing document items" }
+  CDHDR: { required: true, label: "Change document headers (create/change PO, RFQs, quotations)" }
+  EKKO: { label: "Purchasing document headers (creator, vendor, RFQ collective number)" }
+  EBAN: { label: "Purchase requisitions" }
+  EKBE: { label: "PO history (goods receipts, invoices)" }
+  BSAK: { label: "Cleared vendor items (payments)" }
+  LFA1: { label: "Vendor master" }
+
+case:
+  from: EKPO
+  where: "BSTYP = 'F' OR (BSTYP IS NULL AND EBELN LIKE '45%')"   # purchase orders, not RFQs
+  id: "{EBELN}-{EBELP}"
+  keys: { po: EBELN, item: EBELP, pr: BANFN, pr_item: BNFPO, rfq: ANFNR }
+  join:
+    - { table: EKKO, match: { EBELN: EBELN }, columns: { ERNAM: po_creator, LIFNR: vendor_id } }
+    - { table: LFA1, match: { LIFNR: vendor_id }, columns: { NAME1: vendor_name } }
+  attributes:
+    po_number: EBELN
+    po_item: EBELP
+    student: po_creator
+    material: MATNR
+    vendor_id: vendor_id
+    vendor_name: vendor_name
+    vendor_group: "title(trim(regexp_replace(regexp_replace(vendor_name, '[0-9]+\\s*$', ''), '[-\\s]+', ' ', 'g')))"
+    quantity: num(MENGE)
+    net_price_usd: num(NETPR)
+    net_value_usd: num(NETWR)
+    has_pr: "CASE WHEN nullif(ltrim(BANFN, '0'), '') IS NULL THEN 'no' ELSE 'yes' END"
+    has_rfq: "CASE WHEN nullif(ltrim(ANFNR, '0'), '') IS NULL THEN 'no' ELSE 'yes' END"
+    deleted: "CASE WHEN LOEKZ IS NULL THEN 'no' ELSE 'yes' END"
+    delivery_completed: "CASE WHEN ELIKZ = 'X' THEN 'yes' ELSE 'no' END"
+  lookups:
+    # RFQs belong to the PO through the collective number of the RFQ the PO item refers to
+    rfq_collective: { from: EKKO, match: { EBELN: rfq }, value: SUBMI }
+    rfq_document: { from: EKKO, match: { SUBMI: rfq_collective }, where: "BSTYP = 'A'", value: EBELN }
+
+checks:
+  - name: { en: "Student number in the material matches the PO creator", de: "Studierendennummer im Material passt zum Ersteller der Bestellung" }
+    where: "po_creator LIKE 'LEARN-%'"
+    expect: "right(MATNR, 3) = right(po_creator, 3)"
+
+events:
+  - activity: Create Purchase Requisition
+    from: EBAN
+    match: { BANFN: pr, BNFPO: pr_item }
+    time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC }
+    user: ERNAM
+    document: "{BANFN}/{BNFPO}"
+    document_type: PR
+
+  - activity: Create RFQ
+    from: CDHDR
+    where: "TCODE = 'ME41' AND CHANGE_IND = 'I'"
+    match: { OBJECTID: rfq_document }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID}"
+    document_type: RFQ
+    before: Create Purchase Order   # collective numbers are reused in later attempts
+
+  - activity: Change RFQ
+    from: CDHDR
+    where: "TCODE = 'ME42'"
+    match: { OBJECTID: rfq_document }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID}"
+    document_type: RFQ
+    before: Create Purchase Order
+
+  - activity: Maintain Quotation
+    from: CDHDR
+    where: "TCODE = 'ME47'"
+    pick: { per: [OBJECTID], keep: first }       # first quotation change of each RFQ
+    match: { OBJECTID: rfq_document }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID}"
+    document_type: RFQ
+    before: Create Purchase Order
+
+  - activity: Reject Quotation
+    from: CDHDR
+    join:
+      - { table: EKPO, match: { EBELN: OBJECTID }, columns: { ABSKZ: rejected } }
+    where: "TCODE = 'ME47' AND rejected = 'X'"
+    pick: { per: [OBJECTID], keep: last, min_count: 2 }   # the last change sets the rejection flag
+    match: { OBJECTID: rfq_document }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID}"
+    document_type: RFQ
+    before: Create Purchase Order
+
+  - activity: Create Purchase Order
+    from: CDHDR
+    where: "CHANGE_IND = 'I'"
+    match: { OBJECTID: po }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{case.po}/{case.item}"
+    document_type: PO
+
+  - activity: Change Purchase Order
+    from: CDHDR
+    where: "CHANGE_IND = 'U'"
+    match: { OBJECTID: po }
+    time: { date: UDATE, time: UTIME }
+    user: USERNAME
+    document: "{OBJECTID} (change {CHANGENR})"
+    document_type: PO change
+
+  - activity: Post Goods Receipt
+    from: EKBE
+    where: "VGABE = '1' AND coalesce(BWART, '') <> '102'"
+    match: { EBELN: po, EBELP: item }
+    time: { date: CPUDT, time: CPUTM }
+    user: ERNAM
+    document: "{BELNR}/{GJAHR}"
+    document_type: Material document
+
+  - activity: Reverse Goods Receipt
+    from: EKBE
+    where: "VGABE = '1' AND BWART = '102'"
+    match: { EBELN: po, EBELP: item }
+    time: { date: CPUDT, time: CPUTM }
+    user: ERNAM
+    document: "{BELNR}/{GJAHR}"
+    document_type: Material document
+
+  - activity: Enter Invoice
+    from: EKBE
+    where: "VGABE = '2' AND coalesce(SHKZG, '') <> 'H'"
+    match: { EBELN: po, EBELP: item }
+    time: { date: CPUDT, time: CPUTM }
+    user: ERNAM
+    document: "{BELNR}/{GJAHR}"
+    document_type: Invoice document
+
+  - activity: Cancel Invoice
+    from: EKBE
+    where: "VGABE = '2' AND SHKZG = 'H'"
+    match: { EBELN: po, EBELP: item }
+    time: { date: CPUDT, time: CPUTM }
+    user: ERNAM
+    document: "{BELNR}/{GJAHR}"
+    document_type: Invoice document
+
+  - activity: Clear Invoice (Payment)
+    from: EKBE
+    join:
+      - { table: BSAK, match: { BELNR: BELNR, GJAHR: GJAHR }, columns: { AUGBL: clearing_doc, AUGDT: clearing_date } }
+    where: "VGABE = '2' AND clearing_doc IS NOT NULL"
+    match: { EBELN: po, EBELP: item }
+    time: { date: clearing_date, time: "23:59:59", date_only: true }   # BSAK only has the clearing date
+    user: null
+    document: "{clearing_doc}/{year(sapdate(clearing_date))}"
+    document_type: Clearing document
+    distinct: [clearing_doc]       # one payment clears several invoices
+
+derived:
+  invoice_before_gr: { first: Enter Invoice, before: Post Goods Receipt }
+  semester: { semester_of: start, summer_from: "03-15" }   # this course counts late-March work as summer semester
+  instructor_case: { attribute: student, in: [INSTRUCTOR] }
+
+settings:
+  student_attr: student
+  end_activities: [Clear Invoice (Payment)]
+  instructor_users: [INSTRUCTOR]
+  instructor_attr: instructor_case
+
+target_model: sample_p2p_target.bpmn
+target_limits: { Create RFQ: 3, Maintain Quotation: 3, Reject Quotation: 2, Post Goods Receipt: 2 }
+
+# Live load (SAP over RFC, or a folder of exports): what is read, filtered at the source. Anchors first; the other
+# tables only for keys already read. Never unfiltered. delta: date (+ time) fields for incremental loads, and their
+# time zone (EKPO/EBAN creation stamps are UTC, the rest SAP system time).
+source:
+  tables:
+    EKPO:
+      key: [EBELN, EBELP]
+      fields: [BSTYP, MATNR, MENGE, NETPR, NETWR, LOEKZ, ELIKZ, BANFN, BNFPO, ANFNR, ABSKZ, CREATIONDATE, CREATIONTIME]
+      where: ["MATNR LIKE 'CHLK1%'"]
+      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
+    EKKO:
+      key: [EBELN]
+      fields: [BSTYP, ERNAM, LIFNR, SUBMI]
+      where_from: { EBELN: EKPO.EBELN }
+    EBAN:
+      key: [BANFN, BNFPO]
+      fields: [EBELN, EBELP, ERNAM, MATNR, MENGE, CREATIONDATE, CREATIONTIME]
+      where: ["MATNR LIKE 'CHLK1%'"]
+      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
+    EKBE:
+      key: [EBELN, EBELP, ZEKKN, VGABE, GJAHR, BELNR, BUZEI]
+      fields: [BWART, MENGE, SHKZG, CPUDT, CPUTM, ERNAM]
+      where_from: { EBELN: EKPO.EBELN }
+      delta: { fields: [CPUDT, CPUTM], tz: system }
+    CDHDR:
+      key: [OBJECTCLAS, OBJECTID, CHANGENR]
+      fields: [USERNAME, UDATE, UTIME, TCODE, CHANGE_IND]
+      where: ["OBJECTCLAS = 'EINKBELEG'"]
+      where_from: { OBJECTID: EKPO.EBELN }
+      delta: { fields: [UDATE, UTIME], tz: system }
+    BSAK:
+      key: [BUKRS, BELNR, GJAHR, BUZEI]
+      fields: [AUGBL, AUGDT, LIFNR, SHKZG]
+      where_from: { BELNR: EKBE.BELNR }
+      delta: { fields: [AUGDT], tz: system }
+    LFA1:
+      key: [LIFNR]
+      fields: [NAME1]                    # Global Bike demo vendors only: the key comes from the training POs
+      where_from: { LIFNR: EKKO.LIFNR }

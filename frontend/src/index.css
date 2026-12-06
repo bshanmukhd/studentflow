@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* One neutral scale, one accent, four status colours. Everything else derives from these. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --border: #e1e5ea;
+  --text: #1b2430;
+  --muted: #5d6b7c;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: #e6f4f2;
+  --ok: #15803d;
+  --ok-soft: #e8f6ec;
+  --warn: #b45309;
+  --warn-soft: #fdf3e1;
+  --bad: #b91c1c;
+  --bad-soft: #fdeaea;
+  --none: #64748b;
+  --none-soft: #eef1f5;
+  --focus: #2563eb;
+}
+
+.dark {
+  --bg: #0f141a;
+  --surface: #171d25;
+  --surface-2: #1e2630;
+  --border: #2b3542;
+  --text: #e6ebf1;
+  --muted: #9aa8b8;
+  --accent: #2dd4bf;
+  --accent-fg: #062a26;
+  --accent-soft: #123532;
+  --ok: #4ade80;
+  --ok-soft: #12301e;
+  --warn: #fbbf24;
+  --warn-soft: #3a2c0e;
+  --bad: #f87171;
+  --bad-soft: #3b1717;
+  --none: #94a3b8;
+  --none-soft: #232c37;
+  --focus: #60a5fa;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-none: var(--none);
+  --color-none-soft: var(--none-soft);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Projector mode: bigger type, thicker lines. Toggled from the top bar. */
+html.projector body {
+  font-size: 17px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+  border: 2px solid var(--bg);
+}
+
+/* Student report: Print / Save as PDF */
+.print-only {
+  display: none;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  html,
+  body,
+  #root,
+  .h-full {
+    height: auto !important;
+  }
+  body {
+    background: #fff;
+    font-size: 11px;
+  }
+  .print-flat {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
+  .overflow-x-auto,
+  .overflow-auto {
+    overflow: visible !important;
+  }
+  section {
+    box-shadow: none !important;
+  }
+}

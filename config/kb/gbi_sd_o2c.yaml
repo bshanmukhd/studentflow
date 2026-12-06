@@ -1,0 +1,216 @@
+# Knowledge base: GBI SD case study (order-to-cash).
+# Source: Intro_S4HANA_Using_Global_Bike_Case_Study_SD_GUI_en_v4.2 (step numbers in `source`).
+# The case study gives SAP menu paths, not transaction codes; the codes here are the SAP standard codes for those
+# menu paths. Field names, buttons and values come from the case study only; SAP labels stay in English in the
+# German texts. ### in the case study is your number ({user_no}).
+exercise:
+  id: gbi_sd_o2c
+  name: {en: "GBI SD Case Study (Order-to-Cash)", de: "GBI SD-Fallstudie (Vertrieb)"}
+  process: O2C
+  id_prefix: "LEARN-"
+  id_digits: 3
+  source: "Intro S/4HANA Using Global Bike, Case Study SD (GUI) v4.2"
+
+entries:
+  - id: create_quotation
+    activity: "^create quotation"
+    rules: [no_quotation]
+    tcode: VA21
+    tcode_name: {en: "Create Quotation", de: "Angebot anlegen"}
+    source: "SD step 5"
+    prerequisites: {en: "Your customer inquiry exists (step 4).", de: "Deine Kundenanfrage ist angelegt (Schritt 4)."}
+    order_hint: {en: "Create the quotation before the sales order: the order is created with reference to it.", de: "Lege das Angebot vor dem Kundenauftrag an: der Auftrag wird mit Bezug darauf angelegt."}
+    steps:
+      en:
+        - "Open VA21 (Logistics ► Sales and Distribution ► Sales ► Quotation ► Create)."
+        - "Enter QT as Quotation Type and click Create with Reference."
+        - "On the Inquiry tab, find your inquiry with F4 (tab Sales document according to customer PO number, PO number {user_no}) and copy it."
+        - "Enter {user_no} as Cust. Reference, today as Cust. Ref. Date, and one month from today as Valid to and as Req. Deliv.Date. Press Enter and confirm the messages."
+        - "Item conditions of the Deluxe Touring bike: add condition type K004 with amount 50."
+        - "Header conditions (More ► Goto ► Header ► Conditions): add RA00 with 5, then click the activate button. Save."
+      de:
+        - "Öffne VA21 (Logistics ► Sales and Distribution ► Sales ► Quotation ► Create)."
+        - "Gib QT als Quotation Type ein und klicke auf Create with Reference."
+        - "Suche auf der Registerkarte Inquiry deine Anfrage mit F4 (Registerkarte Sales document according to customer PO number, PO number {user_no}) und kopiere sie."
+        - "Gib {user_no} als Cust. Reference ein, heute als Cust. Ref. Date und heute in einem Monat als Valid to und Req. Deliv.Date. Enter, Meldungen bestätigen."
+        - "Positionskonditionen des Deluxe Touring Bike: Konditionsart K004 mit Betrag 50 hinzufügen."
+        - "Kopfkonditionen (More ► Goto ► Header ► Conditions): RA00 mit 5 hinzufügen, dann die Aktivieren-Schaltfläche klicken. Sichern."
+    enter:
+      - {field: {en: "Quotation Type", de: "Quotation Type"}, value: "QT"}
+      - {field: {en: "Cust. Reference", de: "Cust. Reference"}, value: "{user_no}"}
+      - {field: {en: "Conditions", de: "Konditionen"}, value: "K004 = 50 (Deluxe Touring item), RA00 = 5 (header)"}
+    then: {en: "Activate the header conditions, then Save.", de: "Kopfkonditionen aktivieren, dann sichern."}
+    check: {en: "The 5 % discount is applied after the $50 discount per Deluxe Touring bike.", de: "Die 5 % Rabatt werden nach den 50 $ Rabatt pro Deluxe Touring Bike berechnet."}
+    common_mistakes:
+      - {en: "RA00 entered but the price does not change: click the activate button in the header conditions.", de: "RA00 eingetragen, aber der Preis ändert sich nicht: in den Kopfkonditionen die Aktivieren-Schaltfläche klicken."}
+    keywords: [quotation, angebot, va21, discount, rabatt, k004, ra00, conditions, konditionen, inquiry, anfrage]
+
+  - id: create_sales_order
+    activity: "^create sales order"
+    tcode: VA01
+    tcode_name: {en: "Create Sales Order", de: "Kundenauftrag anlegen"}
+    source: "SD step 6"
+    prerequisites: {en: "Your quotation exists.", de: "Dein Angebot ist angelegt."}
+    steps:
+      en:
+        - "Open VA01 (Logistics ► Sales and Distribution ► Sales ► Order ► Create)."
+        - "Enter Order Type OR and click Create with Reference."
+        - "On the Quotation tab, find your quotation with F4 (tab Sales document according to customer PO number, PO number {user_no}) and copy it."
+        - "Enter {user_no} as Cust. Reference and today as Cust. Ref. Date. Save and note the sales order number."
+      de:
+        - "Öffne VA01 (Logistics ► Sales and Distribution ► Sales ► Order ► Create)."
+        - "Gib Order Type OR ein und klicke auf Create with Reference."
+        - "Suche auf der Registerkarte Quotation dein Angebot mit F4 (Registerkarte Sales document according to customer PO number, PO number {user_no}) und kopiere es."
+        - "Gib {user_no} als Cust. Reference und heute als Cust. Ref. Date ein. Sichern und Auftragsnummer notieren."
+    enter:
+      - {field: {en: "Order Type", de: "Order Type"}, value: "OR"}
+      - {field: {en: "Quotation (Create with Reference)", de: "Quotation (Create with Reference)"}, value: "{quotation}"}
+      - {field: {en: "Cust. Reference", de: "Cust. Reference"}, value: "{user_no}"}
+    then: {en: "Copy the quotation, then Save.", de: "Angebot kopieren, dann sichern."}
+    check: {en: "Display the sales order {sales_order}: the items and discounts come from the quotation.", de: "Kundenauftrag {sales_order} anzeigen: Positionen und Rabatte kommen aus dem Angebot."}
+    keywords: [sales order, kundenauftrag, auftrag, va01, create with reference, mit bezug, order type]
+
+  - id: create_delivery
+    activity: "^create delivery"
+    tcode: VL01N
+    tcode_name: {en: "Create Outbound Delivery with Order Reference", de: "Auslieferung mit Bezug zum Auftrag anlegen"}
+    source: "SD step 9"
+    prerequisites: {en: "Your sales order {sales_order} exists.", de: "Dein Kundenauftrag {sales_order} ist angelegt."}
+    steps:
+      en:
+        - "Open VL01N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Create ► Single Document ► With Reference to Sales Order)."
+        - "Enter Shipping Point MI00 and a selection date one week from today."
+        - "Enter your sales order {sales_order} (or find it with F4 by your PO number {user_no}) and press Enter."
+        - "Save. The delivery is created; picking follows in the next step."
+      de:
+        - "Öffne VL01N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Create ► Single Document ► With Reference to Sales Order)."
+        - "Gib Shipping Point MI00 und als Selektionsdatum heute in einer Woche ein."
+        - "Gib deinen Kundenauftrag {sales_order} ein (oder suche ihn mit F4 über deine PO-Nummer {user_no}) und drücke Enter."
+        - "Sichern. Die Lieferung ist angelegt; kommissioniert wird im nächsten Schritt."
+    enter:
+      - {field: {en: "Shipping Point / Selection date", de: "Shipping Point / Selektionsdatum"}, value: "MI00 / one week from today"}
+      - {field: {en: "Sales order", de: "Kundenauftrag"}, value: "{sales_order}"}
+    then: {en: "Press Enter, then Save.", de: "Enter drücken, dann sichern."}
+    check: {en: "VA03 → document flow for {sales_order} shows the delivery.", de: "VA03 → Belegfluss zu {sales_order} zeigt die Lieferung."}
+    keywords: [delivery, lieferung, auslieferung, outbound delivery, vl01n, shipping point, versandstelle]
+
+  - id: picking
+    activity: "^pick"
+    tcode: VL02N
+    tcode_name: {en: "Change Outbound Delivery (picking)", de: "Auslieferung ändern (Kommissionierung)"}
+    source: "SD step 11"
+    steps:
+      en:
+        - "Open VL02N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Change ► Single Document)."
+        - "Enter your delivery {delivery} and press Enter."
+        - "On the Picking tab, enter SLoc FG00 and the picked quantity of each item (case study: 5 for DXTR1{user_no}, 2 for PRTR1{user_no})."
+        - "Save."
+      de:
+        - "Öffne VL02N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Change ► Single Document)."
+        - "Gib deine Lieferung {delivery} ein und drücke Enter."
+        - "Gib auf der Registerkarte Picking SLoc FG00 und die Kommissioniermenge jeder Position ein (Fallstudie: 5 für DXTR1{user_no}, 2 für PRTR1{user_no})."
+        - "Sichern."
+    enter:
+      - {field: {en: "Outbound Delivery", de: "Auslieferung"}, value: "{delivery}"}
+      - {field: {en: "Picking tab: SLoc / picked quantity", de: "Registerkarte Picking: SLoc / Kommissioniermenge"}, value: "FG00 / full quantity of each item"}
+    then: {en: "Save.", de: "Sichern."}
+    check: {en: "The message at the bottom left confirms that the delivery was saved.", de: "Die Meldung unten links bestätigt, dass die Lieferung gesichert wurde."}
+    keywords: [picking, kommissionierung, kommissionieren, picked quantity, kommissioniermenge, pick, sloc, fg00]
+
+  - id: post_goods_issue
+    activity: "^post goods issue"
+    rules: [billing_before_gi]
+    tcode: VL02N
+    tcode_name: {en: "Change Outbound Delivery (Post Goods Issue)", de: "Auslieferung ändern (Warenausgang buchen)"}
+    source: "SD step 12"
+    prerequisites: {en: "Your delivery {delivery} is picked.", de: "Deine Lieferung {delivery} ist kommissioniert."}
+    order_hint: {en: "Post the goods issue before you create the invoice.", de: "Buche den Warenausgang, bevor du die Rechnung anlegst."}
+    steps:
+      en:
+        - "Open VL02N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Change ► Single Document)."
+        - "Enter your delivery {delivery} (or find it on the tab Outbound Delivery: Not Posted for Goods Issue, Shipping Point MI00) and press Enter."
+        - "Click the Post Goods Issue button."
+      de:
+        - "Öffne VL02N (Logistics ► Sales and Distribution ► Shipping and Transportation ► Outbound Delivery ► Change ► Single Document)."
+        - "Gib deine Lieferung {delivery} ein (oder suche sie auf der Registerkarte Outbound Delivery: Not Posted for Goods Issue, Shipping Point MI00) und drücke Enter."
+        - "Klicke auf Post Goods Issue."
+    enter:
+      - {field: {en: "Outbound Delivery", de: "Auslieferung"}, value: "{delivery}"}
+    then: {en: "Click 'Post Goods Issue'.", de: "Auf 'Post Goods Issue' klicken."}
+    check: {en: "VA03 → More ► Environment ► Display Document Flow for {sales_order} shows the goods issue.", de: "VA03 → More ► Environment ► Display Document Flow zu {sales_order} zeigt den Warenausgang."}
+    common_mistakes:
+      - {en: "Picking not done: enter SLoc FG00 and the picked quantity on the Picking tab first.", de: "Nicht kommissioniert: zuerst auf der Registerkarte Picking SLoc FG00 und die Kommissioniermenge eintragen."}
+    keywords: [goods issue, warenausgang, post goods issue, warenausgang buchen, vl02n, enter the delivery, liefernummer]
+
+  - id: billing
+    activity: "^create billing document"
+    tcode: VF04
+    tcode_name: {en: "Process Billing Due List", de: "Fakturavorrat bearbeiten"}
+    source: "SD step 14"
+    prerequisites: {en: "The goods issue for delivery {delivery} is posted.", de: "Der Warenausgang zur Lieferung {delivery} ist gebucht."}
+    steps:
+      en:
+        - "Open VF04 (Logistics ► Sales and Distribution ► Billing ► Billing Document ► Process Billing Due List)."
+        - "Enter Sales Organization UE00 and your customer as Sold-To Party (F4: Search term {user_no}, City Orlando)."
+        - "Click Display Billing List, select your line item and create the billing document."
+        - "Go back to the due list: the line is no longer highlighted and a message confirms the billing document."
+      de:
+        - "Öffne VF04 (Logistics ► Sales and Distribution ► Billing ► Billing Document ► Process Billing Due List)."
+        - "Gib Sales Organization UE00 und deinen Kunden als Sold-To Party ein (F4: Search term {user_no}, City Orlando)."
+        - "Klicke auf Display Billing List, markiere deine Position und lege die Faktura an."
+        - "Zurück zum Fakturavorrat: die Zeile ist nicht mehr markiert, eine Meldung bestätigt die Faktura."
+    enter:
+      - {field: {en: "Sales Organization / Sold-To Party", de: "Sales Organization / Sold-To Party"}, value: "UE00 / {customer}"}
+    then: {en: "Display Billing List, select your line, create the billing document.", de: "Display Billing List, Zeile markieren, Faktura anlegen."}
+    check: {en: "VA03 document flow for {sales_order} shows the invoice.", de: "VA03-Belegfluss zu {sales_order} zeigt die Rechnung."}
+    keywords: [billing, invoice, faktura, rechnung, vf04, vf01, billing due list, fakturavorrat, sold-to party]
+
+  - id: incoming_payment
+    activity: "^post incoming payment"
+    rules: [payment_missing]
+    tcode: F-28
+    tcode_name: {en: "Post Incoming Payment", de: "Zahlungseingang buchen"}
+    source: "SD step 16"
+    prerequisites: {en: "Your invoice is posted.", de: "Deine Rechnung ist gebucht."}
+    steps:
+      en:
+        - "Open F-28 (Accounting ► Financial Accounting ► Accounts Receivable ► Document Entry ► Incoming Payments)."
+        - "Enter the current date as document date, company code US00, currency USD, Account 1800000 and the amount of your invoice."
+        - "Under Open item selection, find your customer in the Account field with F4 (tab Customers (by company code): Search term {user_no}, City Orlando)."
+        - "Click Process Open Items. If Not assigned is not 0.00, double-click the amount to assign the payment."
+        - "Post the payment."
+      de:
+        - "Öffne F-28 (Accounting ► Financial Accounting ► Accounts Receivable ► Document Entry ► Incoming Payments)."
+        - "Gib das heutige Datum als Belegdatum ein, Buchungskreis US00, Währung USD, Account 1800000 und den Betrag deiner Rechnung."
+        - "Suche unter Open item selection im Feld Account deinen Kunden mit F4 (Registerkarte Customers (by company code): Search term {user_no}, City Orlando)."
+        - "Klicke auf Process Open Items. Wenn Not assigned nicht 0.00 ist, doppelklicke auf den Betrag, um die Zahlung zuzuordnen."
+        - "Buche die Zahlung."
+    enter:
+      - {field: {en: "Company Code / Currency / Account", de: "Company Code / Currency / Account"}, value: "US00 / USD / 1800000"}
+      - {field: {en: "Amount", de: "Betrag"}, value: "the amount of your invoice"}
+      - {field: {en: "Open item selection: Account", de: "Open item selection: Account"}, value: "{customer}"}
+    then: {en: "Process Open Items; when Not assigned is 0.00, Post.", de: "Process Open Items; wenn Not assigned 0.00 ist, buchen."}
+    check: {en: "VA03 → Display Document Flow for {sales_order}: the invoice is cleared.", de: "VA03 → Display Document Flow zu {sales_order}: die Rechnung ist ausgeglichen."}
+    common_mistakes:
+      - {en: "Not assigned is not 0.00: the amount must equal the invoice amount; double-click the open item to assign it.", de: "Not assigned ist nicht 0.00: der Betrag muss dem Rechnungsbetrag entsprechen; den offenen Posten doppelklicken, um ihn zuzuordnen."}
+    keywords: [payment, zahlung, zahlungseingang, incoming payment, f-28, f28, customer payment, kunde zahlt, open items, offene posten, not assigned]
+
+  - id: document_flow
+    activity: "^display document flow"
+    tcode: VA03
+    tcode_name: {en: "Display Sales Order (document flow)", de: "Kundenauftrag anzeigen (Belegfluss)"}
+    source: "SD step 17"
+    steps:
+      en:
+        - "Open VA03 (Logistics ► Sales and Distribution ► Sales ► Order ► Display)."
+        - "Enter your sales order {sales_order} (or search by your PO number {user_no})."
+        - "Choose More ► Environment ► Display Document Flow."
+      de:
+        - "Öffne VA03 (Logistics ► Sales and Distribution ► Sales ► Order ► Display)."
+        - "Gib deinen Kundenauftrag {sales_order} ein (oder suche über deine PO-Nummer {user_no})."
+        - "Wähle More ► Environment ► Display Document Flow."
+    enter:
+      - {field: {en: "Order", de: "Auftrag"}, value: "{sales_order}"}
+    then: {en: "More ► Environment ► Display Document Flow.", de: "More ► Environment ► Display Document Flow."}
+    check: {en: "All documents of your order are listed, from inquiry to payment.", de: "Alle Belege deines Auftrags sind aufgeführt, von der Anfrage bis zur Zahlung."}
+    keywords: [document flow, belegfluss, va03, check my documents, belege prüfen, overview]

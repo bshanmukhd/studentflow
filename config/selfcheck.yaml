@@ -1,0 +1,11 @@
+# Student self-check (/check) and help bot. Environment variables SF_<KEY> override these values.
+#
+# There is no login yet. Keep SELF_CHECK_DATA_MODE at demo (sample data only) unless the page runs on a local
+# machine during tutoring: in real mode, anyone who knows a student ID can see that student's diagnosis.
+SELF_CHECK_ENABLED: false
+SELF_CHECK_DATA_MODE: demo        # demo | real
+HELP_BOT_LLM_ENABLED: false       # not implemented; the help bot is rule-based and never calls an external service
+LOOKUPS_PER_MINUTE: 10            # per browser session
+TUTOR_CONTACT:                     # shown after "Please ask your tutor in the next session.", e.g. an office hour or forum
+  en: ""
+  de: ""

@@ -1,0 +1,321 @@
+# Make-to-Order from SE16N exports of SAP S/4HANA (sales order → MRP → purchasing and production → delivery → billing).
+# One case = one student's sales order. See config/pipelines/README.md for the format.
+#
+# Documents are tied to the sales order through their account assignment (EBKN/EKKN-VBELN, AFPO-KDAUF,
+# LIPS-VGBEL, VBRP-AUBEL). Students often leave that empty; such documents go to the same student's
+# latest sales order created before them (`otherwise`).
+
+id: mto
+name: { en: "Make-to-Order (sales and production)", de: "Kundenauftragsfertigung (Vertrieb und Produktion)" }
+description:
+  en: "Sales order → MRP → purchase requisition and order → production orders → delivery → billing. One case per sales order."
+  de: "Kundenauftrag → Disposition → Bestellanforderung und Bestellung → Fertigungsaufträge → Lieferung → Faktura. Ein Fall je Kundenauftrag."
+process: MTO
+system_timezone: Europe/Berlin
+output_timezone: Europe/Berlin
+
+tables:
+  VBAK: { required: true, label: "Sales document headers" }
+  VBAP: { label: "Sales document items (material, quantity)" }
+  MARC: { label: "Material plant data (purchasing group, MRP controller)" }
+  MAKT: { label: "Material descriptions (part names)" }
+  EBAN: { label: "Purchase requisitions (from MRP and manual)" }
+  EBKN: { label: "Requisition account assignment (sales order)" }
+  EKKO: { label: "Purchasing document headers" }
+  EKPO: { label: "Purchasing document items" }
+  EKKN: { label: "PO account assignment (sales order)" }
+  AUFK: { label: "Order master (production orders)" }
+  AFPO: { label: "Production order items (material, sales order)" }
+  JCDS: { label: "Status changes (release)" }
+  AFRU: { label: "Order confirmations" }
+  MATDOC: { label: "Material documents (goods movements)" }
+  LIKP: { label: "Delivery headers" }
+  LIPS: { label: "Delivery items" }
+  VBRK: { label: "Billing headers" }
+  VBRP: { label: "Billing items" }
+
+case:
+  from: VBAK
+  where: "coalesce(AUART, 'OR') IN ('OR', 'TA')"
+  id: "{ERNAM}/{VBELN}"
+  keys: { so: VBELN, student: ERNAM }
+  time: { date: ERDAT, time: ERZET }     # needed for `otherwise`
+  join:
+    - { table: VBAP, match: { VBELN: VBELN }, columns: { MATNR: material, KWMENG: order_quantity } }
+    - { table: MARC, match: { MATNR: material }, columns: { EKGRP: purchasing_group, DISPO: mrp_controller } }
+  attributes:
+    student: ERNAM
+    sales_order: VBELN
+    material: material
+    customer: KUNNR
+    purchasing_group: purchasing_group
+    mrp_controller: mrp_controller
+    order_quantity: num(order_quantity)
+  lookups:
+    purchase_order:
+      from: EKPO
+      join:
+        - { table: EKKO, match: { EBELN: EBELN }, columns: { ERNAM: po_creator } }
+        - { table: EKKN, match: { EBELN: EBELN, EBELP: EBELP }, columns: { VBELN: so_ref } }
+      where: "coalesce(BSTYP, 'F') = 'F'"
+      match: { so_ref: so }
+      otherwise: { match: { po_creator: student }, time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC } }
+      value: EBELN
+    production_order:
+      from: AFPO
+      join:
+        - { table: AUFK, match: { AUFNR: AUFNR }, columns: { ERNAM: order_creator, ERDAT: order_date, ERFZEIT: order_time } }
+      match: { KDAUF: so }
+      otherwise: { match: { order_creator: student }, time: { date: order_date, time: order_time } }
+      value: AUFNR
+    delivery: { from: LIPS, match: { VGBEL: so }, value: VBELN }
+
+checks:
+  - name: { en: "Student number in the material matches the sales order creator", de: "Studierendennummer im Material passt zum Ersteller des Kundenauftrags" }
+    where: "ERNAM LIKE 'BPRO-%' AND material IS NOT NULL"
+    expect: "right(material, 2) = right(ERNAM, 2)"
+
+events:
+  - activity: Create Sales Order
+    from: VBAK
+    match: { VBELN: so }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Sales order
+
+  - activity: Run MRP
+    from: EBAN
+    join:
+      - { table: EBKN, match: { BANFN: BANFN, BNFPO: BNFPO }, columns: { VBELN: so_ref } }
+    where: "ESTKZ = 'B'"           # created by MRP
+    match: { so_ref: so }
+    otherwise: { match: { ERNAM: student }, time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC } }
+    time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC }
+    user: ERNAM
+    document: "{DISPO}"
+    document_type: MRP run
+
+  - activity: Create Purchase Requisition
+    from: EBAN
+    join:
+      - { table: EBKN, match: { BANFN: BANFN, BNFPO: BNFPO }, columns: { VBELN: so_ref } }
+    where: "coalesce(ESTKZ, 'R') <> 'B'"
+    match: { so_ref: so }
+    otherwise: { match: { ERNAM: student }, time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC } }
+    time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC }
+    user: ERNAM
+    document: "{BANFN}/{BNFPO}"
+    document_type: PR
+
+  - activity: Create Purchase Order
+    from: EKPO
+    join:
+      - { table: EKKO, match: { EBELN: EBELN }, columns: { ERNAM: po_creator } }
+    match: { EBELN: purchase_order }
+    time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC }
+    user: po_creator
+    document: "{EBELN}"
+    document_type: PO
+
+  - activity: Post Goods Receipt (Purchased Parts)
+    from: MATDOC
+    where: "BWART = '101' AND EBELN IS NOT NULL"
+    match: { EBELN: purchase_order }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: "Create Production Order ({part})"
+    from: AUFK
+    join:
+      - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
+      - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
+    match: { AUFNR: production_order }
+    time: { date: ERDAT, time: ERFZEIT }
+    user: ERNAM
+    document: "{AUFNR}"
+    document_type: Production order
+
+  - activity: "Release Production Order ({part})"
+    from: JCDS
+    join:
+      - { table: AUFK, match: { OBJNR: OBJNR }, columns: { AUFNR: order } }
+      - { table: AFPO, match: { AUFNR: order }, columns: { MATNR: part_material } }
+      - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
+    where: "STAT = 'I0002' AND INACT IS NULL"     # I0002 = released
+    match: { order: production_order }
+    time: { date: UDATE, time: UTIME }
+    user: USNAM
+    document: "{order}"
+    document_type: Production order
+
+  - activity: "Confirm Operation {VORNR} ({part})"
+    from: AFRU
+    join:
+      - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
+      - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
+    where: "STOKZ IS NULL"                        # not cancelled
+    match: { AUFNR: production_order }
+    time: { date: ERSDA, time: ERZET }
+    user: ERNAM
+    document: "{AUFNR}/{VORNR}"
+    document_type: Confirmation
+
+  - activity: "Goods Issue for Production ({part})"
+    from: MATDOC
+    join:
+      - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
+      - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
+    where: "BWART = '261'"
+    match: { AUFNR: production_order }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: "Goods Receipt Production Order ({part})"
+    from: MATDOC
+    join:
+      - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
+      - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
+    where: "BWART = '101' AND AUFNR IS NOT NULL"
+    match: { AUFNR: production_order }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Create Delivery
+    from: LIKP
+    match: { VBELN: delivery }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Delivery
+
+  - activity: Post Goods Issue (Delivery)
+    from: MATDOC
+    where: "BWART = '601'"
+    match: { VBELN_IM: delivery }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Reverse Goods Issue (Delivery)
+    from: MATDOC
+    where: "BWART = '602'"
+    match: { VBELN_IM: delivery }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Create Billing Document
+    from: VBRK
+    join:
+      - { table: VBRP, match: { VBELN: VBELN }, columns: { AUBEL: so_ref } }
+    match: { so_ref: so }
+    time: { date: ERDAT, time: ERZET }
+    user: ERNAM
+    document: "{VBELN}"
+    document_type: Billing document
+
+derived:
+  semester: { semester_of: start }
+  instructor_case: { attribute: student, in: [INSTRUCTOR] }
+
+settings:
+  student_attr: student
+  end_activities: [Create Billing Document]
+  instructor_users: [INSTRUCTOR]
+  instructor_attr: instructor_case
+
+target_model: sample_mto_target.bpmn
+
+# Live load: see p2p.yaml. Anchors: BPRO materials (BPW-…, and BP-… in older tutorial data).
+source:
+  tables:
+    VBAP:
+      key: [VBELN, POSNR]
+      fields: [MATNR, KWMENG, ERDAT, ERZET]
+      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    VBAK:
+      key: [VBELN]
+      fields: [AUART, ERDAT, ERZET, ERNAM, KUNNR]
+      where_from: { VBELN: VBAP.VBELN }
+    MARC:
+      key: [MATNR, WERKS]
+      fields: [EKGRP, DISPO]
+      where: ["WERKS = '1000'"]
+      where_from: { MATNR: VBAP.MATNR }
+    MAKT:
+      key: [MATNR, SPRAS]
+      fields: [MAKTX]
+      where: ["SPRAS = 'E' AND (MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%')"]
+    EBAN:
+      key: [BANFN, BNFPO]
+      fields: [MATNR, ERNAM, ERDAT, ESTKZ, EKGRP, DISPO, CREATIONDATE, CREATIONTIME]
+      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
+    EBKN:
+      key: [BANFN, BNFPO, ZEBKN]
+      fields: [VBELN]
+      where_from: { BANFN: EBAN.BANFN }
+    EKPO:
+      key: [EBELN, EBELP]
+      fields: [BSTYP, MATNR, CREATIONDATE, CREATIONTIME]
+      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
+    EKKO:
+      key: [EBELN]
+      fields: [BSTYP, ERNAM, EKGRP]
+      where_from: { EBELN: EKPO.EBELN }
+    EKKN:
+      key: [EBELN, EBELP, ZEKKN]
+      fields: [VBELN]
+      where_from: { EBELN: EKPO.EBELN }
+    AFPO:
+      key: [AUFNR, POSNR]
+      fields: [MATNR, KDAUF]
+      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+    AUFK:
+      key: [AUFNR]
+      fields: [AUART, ERDAT, ERFZEIT, ERNAM, OBJNR]
+      where_from: { AUFNR: AFPO.AUFNR }
+    JCDS:
+      key: [OBJNR, STAT, CHGNR]
+      fields: [INACT, UDATE, UTIME, USNAM]
+      where_from: { OBJNR: AUFK.OBJNR }
+      delta: { fields: [UDATE, UTIME], tz: system }
+    AFRU:
+      key: [RUECK, RMZHL]
+      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ]
+      where_from: { AUFNR: AFPO.AUFNR }
+      delta: { fields: [ERSDA, ERZET], tz: system }
+    MATDOC:
+      key: [MBLNR, MJAHR, ZEILE]
+      fields: [MATNR, BWART, AUFNR, EBELN, KDAUF, VBELN_IM, CPUDT, CPUTM, USNAM]
+      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      delta: { fields: [CPUDT, CPUTM], tz: system }
+    LIPS:
+      key: [VBELN, POSNR]
+      fields: [MATNR, VGBEL, ERDAT, ERZET]
+      where_from: { VGBEL: VBAP.VBELN }
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    LIKP:
+      key: [VBELN]
+      fields: [ERDAT, ERZET, ERNAM, KUNNR]
+      where_from: { VBELN: LIPS.VBELN }
+    VBRP:
+      key: [VBELN, POSNR]
+      fields: [AUBEL, MATNR, ERDAT, ERZET]
+      where_from: { AUBEL: VBAP.VBELN }
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    VBRK:
+      key: [VBELN]
+      fields: [ERDAT, ERZET, ERNAM]
+      where_from: { VBELN: VBRP.VBELN }

@@ -1,0 +1,245 @@
+# Make-to-Stock production from SE16N exports of SAP S/4HANA (PP shop floor).
+# One case = one production order for stock (no sales order in AFPO-KDAUF). See config/pipelines/README.md.
+#
+# Works with two kinds of exports:
+#  - MATDOC (S/4HANA material documents, with entry time), JCDS with every status change;
+#  - the course's PP export: MSEG without a header table (dates come from the accounting document, BKPF-BUDAT),
+#    AFRU without entry times, and a JCDS that only holds some status changes. Missing release / delivery changes
+#    are then taken from AFKO-FTRMI and AFPO-LTRMI. Events without a real time are flagged date_only = yes and get a
+#    time late in the day that keeps the SAP order of steps (release < goods issue < confirmation < goods receipt).
+#
+# MRP and planned orders carry no creation time in SAP (PLAF), so the log starts with the production
+# order; `from_planned_order` says whether it was converted from a planned order (AFPO-PLNUM).
+
+id: mts
+name: { en: "Make-to-Stock (production)", de: "Lagerfertigung (Produktion)" }
+description:
+  en: "Production order → release → goods issue → confirmations → goods receipt → delivered / technically completed. One case per production order for stock."
+  de: "Fertigungsauftrag → Freigabe → Warenausgang → Rückmeldungen → Wareneingang → ausgeliefert / technisch abgeschlossen. Ein Fall je Fertigungsauftrag für Lager."
+process: MTS
+system_timezone: Europe/Berlin
+output_timezone: Europe/Berlin
+
+tables:
+  AUFK: { required: true, label: "Order master (production orders)" }
+  AFPO: { label: "Production order items (material, quantity, sales order)" }
+  AFKO: { label: "Production order headers (planned order, dates)" }
+  MAKT: { label: "Material descriptions" }
+  JCDS: { label: "Status changes (release, delivery, technical completion)" }
+  JEST: { label: "Current object status (when JCDS is incomplete)" }
+  AFRU: { label: "Order confirmations" }
+  MATDOC: { label: "Material documents (goods issue and receipt)" }
+  MSEG: { label: "Material document items (instead of MATDOC)" }
+  BKPF: { label: "Accounting document headers (posting date of MSEG documents)" }
+
+case:
+  from: AUFK
+  join:
+    - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: material, PSMNG: order_quantity, KDAUF: sales_order, PLNUM: planned_order } }
+    - { table: MAKT, match: { MATNR: material }, columns: { MAKTX: material_description } }
+  where: "coalesce(AUTYP, '10') = '10' AND nullif(ltrim(coalesce(sales_order, ''), '0'), '') IS NULL"   # production orders for stock
+  id: "{AUFNR}"
+  keys: { order: AUFNR, objnr: OBJNR }
+  attributes:
+    student: ERNAM
+    production_order: AUFNR
+    order_type: AUART
+    material: material
+    material_description: material_description
+    quantity: num(order_quantity)
+    plant: WERKS
+    from_planned_order: "CASE WHEN nullif(ltrim(coalesce(planned_order, ''), '0'), '') IS NULL THEN 'no' ELSE 'yes' END"
+
+checks:
+  - name: { en: "Student number in the material matches the order creator", de: "Studierendennummer im Material passt zum Ersteller des Auftrags" }
+    where: "ERNAM LIKE 'LEARN-%' AND material IS NOT NULL"
+    expect: "right(material, 3) = right(ERNAM, 3)"
+
+events:
+  - activity: Create Production Order
+    from: AUFK
+    match: { AUFNR: order }
+    time: { date: ERDAT, time: ERFZEIT, time_fallback: "00:00:00" }
+    user: ERNAM
+    document: "{AUFNR}"
+    document_type: Production order
+
+  - activity: Release Production Order
+    from: JCDS
+    where: "STAT = 'I0002' AND INACT IS NULL"      # I0002 = released
+    match: { OBJNR: objnr }
+    time: { date: UDATE, time: UTIME }
+    user: USNAM
+    document: "{case.order}"
+    document_type: Production order
+
+  - activity: Release Production Order            # JCDS without this change: actual release date from AFKO
+    from: AFKO
+    where: "FTRMI IS NOT NULL"
+    match: { AUFNR: order }
+    unless_case_has: Release Production Order
+    time: { date: FTRMI, time: "23:59:54", date_only: true }
+    user: null
+    document: "{case.order}"
+    document_type: Production order
+
+  - activity: Goods Issue for Production
+    from: MATDOC
+    where: "BWART = '261'"
+    match: { AUFNR: order }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Goods Issue for Production         # exports with MSEG instead of MATDOC: one event per material document
+    from: MSEG
+    unless_table: MATDOC
+    join: [ { table: BKPF, match: { AWKEY: "MBLNR || MJAHR" }, columns: { BUDAT: posted_on, USNAM: posted_by } } ]
+    where: "BWART = '261' AND posted_on IS NOT NULL"
+    match: { AUFNR: order }
+    time: { date: posted_on, time: "23:59:55", date_only: true }
+    user: posted_by
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+    pick: { per: [MBLNR, MJAHR], keep: first }
+
+  - activity: "Confirm Operation {VORNR}"
+    from: AFRU
+    where: "STOKZ IS NULL AND VORNR IS NOT NULL"
+    match: { AUFNR: order }
+    time: { date: ERSDA, time: ERZET, time_fallback: "23:59:56" }
+    user: ERNAM
+    document: "{AUFNR}/{VORNR}"
+    document_type: Confirmation
+
+  - activity: Confirm Production Order            # order-level confirmation (CO15): no operation number
+    from: AFRU
+    where: "STOKZ IS NULL AND VORNR IS NULL"
+    match: { AUFNR: order }
+    time: { date: ERSDA, time: ERZET, time_fallback: "23:59:56" }
+    user: ERNAM
+    document: "{AUFNR}/{RUECK}-{RMZHL}"
+    document_type: Confirmation
+
+  - activity: "{CASE WHEN VORNR IS NULL THEN 'Cancel Order Confirmation' ELSE 'Cancel Confirmation ' || VORNR END}"
+    label: Cancel Confirmation                     # name used in messages
+    from: AFRU
+    where: "STOKZ = 'X'"
+    match: { AUFNR: order }
+    time: { date: ERSDA, time: ERZET, time_fallback: "23:59:56" }
+    user: ERNAM
+    document: "{AUFNR}/{coalesce(VORNR, RUECK)}"
+    document_type: Confirmation
+
+  - activity: Goods Receipt Production Order
+    from: MATDOC
+    where: "BWART = '101' AND AUFNR IS NOT NULL"
+    match: { AUFNR: order }
+    time: { date: CPUDT, time: CPUTM }
+    user: USNAM
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+
+  - activity: Goods Receipt Production Order
+    from: MSEG
+    unless_table: MATDOC
+    join: [ { table: BKPF, match: { AWKEY: "MBLNR || MJAHR" }, columns: { BUDAT: posted_on, USNAM: posted_by } } ]
+    where: "BWART = '101' AND AUFNR IS NOT NULL AND posted_on IS NOT NULL"
+    match: { AUFNR: order }
+    time: { date: posted_on, time: "23:59:57", date_only: true }
+    user: posted_by
+    document: "{MBLNR}/{MJAHR}"
+    document_type: Material document
+    pick: { per: [MBLNR, MJAHR], keep: first }
+
+  - activity: Deliver Production Order (DLV)       # set by SAP when the full quantity is received
+    from: JCDS
+    where: "STAT = 'I0012' AND INACT IS NULL"
+    match: { OBJNR: objnr }
+    time: { date: UDATE, time: UTIME }
+    user: USNAM
+    document: "{case.order}"
+    document_type: Production order
+
+  - activity: Deliver Production Order (DLV)       # JCDS without it: current status DLV (JEST), date of the last receipt
+    from: JEST
+    join:
+      - { table: AUFK, match: { OBJNR: OBJNR }, columns: { AUFNR: order_no } }
+      - { table: AFPO, match: { AUFNR: order_no }, columns: { LTRMI: delivered_on } }
+    where: "STAT = 'I0012' AND INACT IS NULL AND delivered_on IS NOT NULL"
+    match: { OBJNR: objnr }
+    unless_case_has: Deliver Production Order (DLV)
+    time: { date: delivered_on, time: "23:59:58", date_only: true }
+    user: null
+    document: "{case.order}"
+    document_type: Production order
+
+  - activity: Complete Technically
+    from: JCDS
+    where: "STAT = 'I0045' AND INACT IS NULL"      # I0045 = technically completed (TECO)
+    match: { OBJNR: objnr }
+    time: { date: UDATE, time: UTIME }
+    user: USNAM
+    document: "{case.order}"
+    document_type: Production order
+
+derived:
+  goods_receipt_before_confirmation: { first: Goods Receipt Production Order, before: Confirm Operation 0030 }
+  completed: { has: Complete Technically }
+  delivered: { has: Deliver Production Order (DLV) }
+  semester: { semester_of: start }
+  instructor_case: { attribute: student, in: [INSTRUCTOR] }
+
+settings:
+  student_attr: student
+  # the case study ends with the goods receipt; DLV needs the 'delivery completed' flag and TECO is not part of it.
+  # DLV stays as an end because SAP sets it only after a receipt (covers receipts missing from the export).
+  end_activities: [Goods Receipt Production Order, Deliver Production Order (DLV)]
+  instructor_users: [INSTRUCTOR]
+  instructor_attr: instructor_case
+
+target_model: sample_mts_target.bpmn
+target_limits: { Goods Receipt Production Order: 2 }
+
+# Live load: see p2p.yaml. Anchor: production orders. Live data has MATDOC, so MSEG/BKPF are not read.
+# Status changes (JCDS), confirmations and goods movements on an old order re-read the order and its AFPO/AFKO/JEST rows.
+source:
+  tables:
+    AUFK:
+      key: [AUFNR]
+      fields: [AUART, AUTYP, ERDAT, ERFZEIT, ERNAM, OBJNR, WERKS]
+      where: ["AUTYP = '10'"]
+      delta: { fields: [ERDAT, ERFZEIT], tz: system }
+    AFPO:
+      key: [AUFNR, POSNR]
+      fields: [MATNR, PSMNG, KDAUF, PLNUM, LTRMI]
+      where_from: { AUFNR: AUFK.AUFNR }
+    AFKO:
+      key: [AUFNR]
+      fields: [FTRMI, PLNUM]
+      where_from: { AUFNR: AUFK.AUFNR }
+    MAKT:
+      key: [MATNR, SPRAS]
+      fields: [MAKTX]
+      where: ["SPRAS = 'E'"]
+      where_from: { MATNR: AFPO.MATNR }
+    JCDS:
+      key: [OBJNR, STAT, CHGNR]
+      fields: [INACT, UDATE, UTIME, USNAM]
+      where_from: { OBJNR: AUFK.OBJNR }
+      delta: { fields: [UDATE, UTIME], tz: system }
+    JEST:
+      key: [OBJNR, STAT]
+      fields: [INACT]
+      where_from: { OBJNR: AUFK.OBJNR }
+    AFRU:
+      key: [RUECK, RMZHL]
+      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ]
+      where_from: { AUFNR: AUFK.AUFNR }
+      delta: { fields: [ERSDA, ERZET], tz: system }
+    MATDOC:
+      key: [MBLNR, MJAHR, ZEILE]
+      fields: [AUFNR, BWART, MATNR, CPUDT, CPUTM, USNAM]
+      where_from: { AUFNR: AUFK.AUFNR }
+      delta: { fields: [CPUDT, CPUTM], tz: system }

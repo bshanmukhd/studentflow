@@ -1,0 +1,154 @@
+# Knowledge base: GBI PP case study (make-to-stock production).
+# Source: Intro_S4HANA_Using_Global_Bike_Case_Study_PP_GUI_en_v4.2.1 (step numbers in `source`).
+# The case study gives SAP menu paths, not transaction codes; the codes here are the SAP standard codes for those
+# menu paths. The case study confirms the whole order (step 13); the per-operation confirmation entry is taken from
+# BPRO U03 and marked needs_review. SAP labels stay in English in the German texts. ### = your number ({user_no}).
+exercise:
+  id: gbi_pp_mts
+  name: {en: "GBI PP Case Study (Make-to-Stock)", de: "GBI PP-Fallstudie (Lagerfertigung)"}
+  process: MTS
+  id_prefix: "LEARN-"
+  id_digits: 3
+  source: "Intro S/4HANA Using Global Bike, Case Study PP (GUI) v4.2.1"
+
+entries:
+  - id: production_order
+    activity: "^(create|release) production order"
+    rules: [not_released_first]
+    tcode: MD04
+    tcode_name: {en: "Stock/Requirements List (convert planned order to production order)", de: "Bedarfs-/Bestandsliste (Planauftrag in Fertigungsauftrag umsetzen)"}
+    source: "PP step 9"
+    prerequisites: {en: "The MPS/MRP run (step 7) created planned orders.", de: "Der MPS/MRP-Lauf (Schritt 7) hat Planaufträge erzeugt."}
+    order_hint: {en: "The order is released automatically when it is created, so the goods issue can follow right after saving.", de: "Der Auftrag wird beim Anlegen automatisch freigegeben; der Warenausgang kann direkt nach dem Sichern folgen."}
+    steps:
+      en:
+        - "Open MD04 (Logistics ► Production ► MRP ► Evaluations ► Stock/Requirements List)."
+        - "Enter material {material} and plant DL00, then press Enter."
+        - "Double-click the second planned order and, in the Additional Data screen, click the button to convert the planned order to a production order."
+        - "Note the total quantity: you need it for the confirmation."
+        - "Check the status of the order with the status button, go back to the header screen and save. Note the production order number."
+      de:
+        - "Öffne MD04 (Logistics ► Production ► MRP ► Evaluations ► Stock/Requirements List)."
+        - "Gib Material {material} und Werk DL00 ein und drücke Enter."
+        - "Doppelklicke auf den zweiten Planauftrag und klicke im Bild Additional Data auf die Schaltfläche, die den Planauftrag in einen Fertigungsauftrag umsetzt."
+        - "Notiere die Gesamtmenge: du brauchst sie für die Rückmeldung."
+        - "Prüfe den Status des Auftrags mit der Status-Schaltfläche, geh zurück ins Kopfbild und sichere. Notiere die Fertigungsauftragsnummer."
+    enter:
+      - {field: {en: "Material / Plant", de: "Material / Werk"}, value: "{material} / DL00"}
+    then: {en: "Double-click the planned order, convert it, save.", de: "Planauftrag doppelklicken, umsetzen, sichern."}
+    check: {en: "After refreshing MD04, the planned order [PldOrd] has become a production order [PrdOrd].", de: "Nach dem Aktualisieren von MD04 ist aus dem Planauftrag [PldOrd] ein Fertigungsauftrag [PrdOrd] geworden."}
+    keywords: [production order, fertigungsauftrag, convert, umsetzen, planned order, planauftrag, release, freigabe, freigeben, md04, status]
+
+  - id: gi_for_production
+    activity: "^goods issue for production"
+    rules: [mts_gi_missing]
+    tcode: MIGO
+    tcode_name: {en: "Goods Issue to Production Order (movement type 261)", de: "Warenausgang zum Fertigungsauftrag (Bewegungsart 261)"}
+    source: "PP step 11"
+    prerequisites: {en: "Your production order {production_order} exists and the components are in stock (step 10).", de: "Dein Fertigungsauftrag {production_order} ist angelegt und die Komponenten sind auf Lager (Schritt 10)."}
+    order_hint: {en: "Issue the components before you confirm the order.", de: "Entnimm die Komponenten, bevor du den Auftrag zurückmeldest."}
+    steps:
+      en:
+        - "Open MIGO (Logistics ► Production ► Shop Floor Control ► Goods Movements ► Goods Issue / Goods Receipt)."
+        - "Select Goods Issue and Order. Enter movement type 261 and today as Document Date and Posting Date."
+        - "Enter your production order {production_order} and press Enter."
+        - "Enter SLoc SF00 for the wheel assembly TRWA1{user_no} and RM00 for all other materials; flag each item OK."
+        - "Post and note the material document number."
+      de:
+        - "Öffne MIGO (Logistics ► Production ► Shop Floor Control ► Goods Movements ► Goods Issue / Goods Receipt)."
+        - "Wähle Goods Issue und Order. Gib Bewegungsart 261 und heute als Beleg- und Buchungsdatum ein."
+        - "Gib deinen Fertigungsauftrag {production_order} ein und drücke Enter."
+        - "Gib SLoc SF00 für die Laufradbaugruppe TRWA1{user_no} und RM00 für alle anderen Materialien ein; setze bei jeder Position OK."
+        - "Buchen und Materialbelegnummer notieren."
+    enter:
+      - {field: {en: "Goods Issue / Order / Movement Type", de: "Goods Issue / Order / Bewegungsart"}, value: "{production_order} / 261"}
+      - {field: {en: "SLoc", de: "SLoc"}, value: "SF00 for TRWA1{user_no}, RM00 for the rest"}
+    then: {en: "Flag every item OK, then Post.", de: "Jede Position auf OK setzen, dann buchen."}
+    check: {en: "The order status (step 12) shows the components as issued.", de: "Der Auftragsstatus (Schritt 12) zeigt die Komponenten als entnommen."}
+    keywords: [goods issue, warenausgang, warenausgang fertigungsauftrag, 261, movement type, bewegungsart, migo, components, komponenten, issue goods, materialentnahme]
+
+  - id: confirm_order
+    activity: "^confirm production order"
+    tcode: CO15
+    tcode_name: {en: "Confirmation for Order", de: "Rückmeldung zum Auftrag"}
+    source: "PP step 13"
+    prerequisites: {en: "The components are issued to order {production_order}.", de: "Die Komponenten sind zum Auftrag {production_order} entnommen."}
+    order_hint: {en: "Confirm before you post the goods receipt of the bikes.", de: "Melde zurück, bevor du den Wareneingang der Fahrräder buchst."}
+    steps:
+      en:
+        - "Open CO15 (Logistics ► Production ► Shop Floor Control ► Confirmation ► Enter ► For Order)."
+        - "Enter your production order {production_order} and press Enter."
+        - "Select Final Confirm. and Clear Open Reserv. Enter the number of bikes you were to produce as Yield Quantity."
+        - "Set Start Execution one hour earlier than the default, then save."
+      de:
+        - "Öffne CO15 (Logistics ► Production ► Shop Floor Control ► Confirmation ► Enter ► For Order)."
+        - "Gib deinen Fertigungsauftrag {production_order} ein und drücke Enter."
+        - "Wähle Final Confirm. und Clear Open Reserv. Gib die zu fertigende Stückzahl als Yield Quantity ein."
+        - "Setze Start Execution eine Stunde früher als vorgeschlagen, dann sichern."
+    enter:
+      - {field: {en: "Order", de: "Auftrag"}, value: "{production_order}"}
+      - {field: {en: "Final Confirm. / Clear Open Reserv.", de: "Final Confirm. / Clear Open Reserv."}, value: "✓ / ✓"}
+      - {field: {en: "Yield Quantity", de: "Yield Quantity (Gutmenge)"}, value: "{quantity}"}
+    then: {en: "Save.", de: "Sichern."}
+    check: {en: "The goods receipt (step 14) proposes the quantity you confirmed.", de: "Der Wareneingang (Schritt 14) schlägt die zurückgemeldete Menge vor."}
+    keywords: [confirmation, confirm order, rückmeldung, auftrag rückmelden, co15, yield, gutmenge, final confirm, endrückmeldung]
+
+  - id: confirm_operation
+    activity: "^confirm operation"
+    rules: [mts_operation_not_confirmed, gr_before_confirmation]
+    tcode: CO11N
+    tcode_name: {en: "Confirmation for Operation (Time Ticket)", de: "Rückmeldung zum Vorgang (Zeitrückmeldung)"}
+    source: "BPRO U03 3.7.1.3 (not part of the GBI PP case study)"
+    needs_review: true
+    order_hint: {en: "Confirm the operations in routing order, and before the goods receipt of the bikes.", de: "Melde die Vorgänge in der Reihenfolge des Arbeitsplans zurück, und vor dem Wareneingang der Fahrräder."}
+    steps:
+      en:
+        - "Open CO11N."
+        - "In the field Order, enter your production order {production_order} and press Enter."
+        - "Enter operation {operation} and make sure Sequence is 0. Select confirmation type X Final confirmation."
+        - "Copy the planned values as actual values, confirm warnings with Enter and save."
+      de:
+        - "Öffne CO11N."
+        - "Gib im Feld Order deinen Fertigungsauftrag {production_order} ein und drücke Enter."
+        - "Gib den Vorgang {operation} ein und achte darauf, dass Sequence 0 ist. Wähle X Final confirmation."
+        - "Planwerte als Istwerte übernehmen, Warnungen mit Enter bestätigen und sichern."
+    enter:
+      - {field: {en: "Order / Operation", de: "Order / Operation"}, value: "{production_order} / {operation}"}
+      - {field: {en: "Confirmation type", de: "Rückmeldeart"}, value: "X Final confirmation"}
+    then: {en: "Save.", de: "Sichern."}
+    check: {en: "The operation shows as confirmed in the order status.", de: "Der Vorgang ist im Auftragsstatus als rückgemeldet angezeigt."}
+    keywords: [confirm operation, operation, vorgang, co11n, time ticket, zeitrückmeldung, sequence]
+
+  - id: gr_production_order
+    activity: "^goods receipt production order"
+    tcode: MIGO
+    tcode_name: {en: "Goods Receipt from Production Order (movement type 101)", de: "Wareneingang aus Fertigungsauftrag (Bewegungsart 101)"}
+    source: "PP step 14"
+    prerequisites: {en: "Your order {production_order} is confirmed.", de: "Dein Auftrag {production_order} ist zurückgemeldet."}
+    order_hint: {en: "Post the goods receipt after the confirmation.", de: "Buche den Wareneingang nach der Rückmeldung."}
+    steps:
+      en:
+        - "Open MIGO (Logistics ► Production ► Shop Floor Control ► Goods Movements ► Goods Issue / Goods Receipt)."
+        - "Select Goods Receipt and Order. Enter movement type 101 and your production order {production_order}. Press Enter."
+        - "Select OK for your item and enter SLoc FG00."
+        - "Check: movement type 101, storage location FG00, quantity equal to what you confirmed. Post."
+      de:
+        - "Öffne MIGO (Logistics ► Production ► Shop Floor Control ► Goods Movements ► Goods Issue / Goods Receipt)."
+        - "Wähle Goods Receipt und Order. Gib Bewegungsart 101 und deinen Fertigungsauftrag {production_order} ein. Enter."
+        - "Setze OK für deine Position und gib SLoc FG00 ein."
+        - "Prüfe: Bewegungsart 101, Lagerort FG00, Menge wie zurückgemeldet. Buchen."
+    enter:
+      - {field: {en: "Goods Receipt / Order / Movement Type", de: "Goods Receipt / Order / Bewegungsart"}, value: "{production_order} / 101"}
+      - {field: {en: "SLoc", de: "SLoc"}, value: "FG00"}
+    then: {en: "Set OK, then Post.", de: "OK setzen, dann buchen."}
+    check: {en: "The quantity received equals the quantity you confirmed.", de: "Die eingegangene Menge entspricht der zurückgemeldeten Menge."}
+    keywords: [goods receipt, wareneingang, 101, movement type, bewegungsart, migo, finished goods, fertigerzeugnis, fg00, receive bikes]
+
+errors:
+  - id: deficit_stock
+    tcode: MIGO
+    match: ["deficit of", "fehlmenge", "m7021", "m7 021"]
+    message: {en: "Deficit of ... unrestricted-use stock", de: "Fehlmenge ... frei verwendbarer Bestand"}
+    cause: {en: "A component is not in the storage location you entered, or not yet received.", de: "Eine Komponente liegt nicht im angegebenen Lagerort oder ist noch nicht eingegangen."}
+    fix: {en: "Check the storage locations (SF00 for TRWA1{user_no}, RM00 for the rest) and that the goods receipt of step 10 was posted.", de: "Prüfe die Lagerorte (SF00 für TRWA1{user_no}, RM00 für den Rest) und ob der Wareneingang aus Schritt 10 gebucht ist."}
+    needs_review: true

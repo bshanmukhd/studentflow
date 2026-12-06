@@ -1,0 +1,218 @@
+# SAP field labels → technical field names, per table.
+#
+# SE16/SE16N "Dynamic List Display" exports (and Excel downloads with "field labels" switched on) have column
+# headers such as "Order", "Entered By", "Created On" instead of AUFNR, ERNAM, ERDAT. The process templates use the
+# technical names, so on import every table listed here gets its columns renamed.
+#
+# - Matching is case-sensitive (RESB has both "Mvt" and "MvT") and ignores surrounding spaces.
+# - A label that occurs twice in one table is written "Label#2" for its second occurrence (the importer names
+#   repeated columns that way too).
+# - Columns that are not listed keep their label. Files that already have technical names are not touched.
+# - Labels depend on the logon language of the export. These are the English ones; add German labels the same way.
+
+AUFK:
+  Order: AUFNR
+  Type: AUART
+  Cat: AUTYP
+  Order#2: REFNR
+  Entered By: ERNAM
+  Created On: ERDAT
+  Changed By: AENAM
+  Changed On: AEDAT
+  Description: KTEXT
+  CoCd: BUKRS
+  Plnt: WERKS
+  Crcy: WAERS
+  Release: IDAT1
+  TechCompl.: IDAT2
+  Close: IDAT3
+  Object number: OBJNR
+  Sales Ord.: KDAUF
+  SO Item: KDPOS
+  TimCreated: ERFZEIT
+  Changed At: AEZEIT
+
+AFKO:
+  Order: AUFNR
+  Basic fin.: GLTRP
+  Bas. Start: GSTRP
+  Release: FTRMS
+  Sched.Fin.: GLTRS
+  SchedStart: GSTRS
+  Act. start: GSTRI
+  Actual end: GETRI
+  Act.finish: GLTRI
+  Release#2: FTRMI
+  Plan. Rel.: FTRMP
+  Reserv.no.: RSNUM
+  Target Qty: GAMNG
+  BUn: GMEIN
+  Material: PLNBEZ
+  Plan no.: AUFPL
+  Finish tme: GEUZI
+  Start Time: GSUZI
+
+AFPO:
+  Order: AUFNR
+  Item no.: POSNR
+  Plnd Ord.: PLNUM
+  SO No.: KDAUF
+  SO Itm: KDPOS
+  Order Qty.: PSMNG
+  GR Qty: WEMNG
+  Material: MATNR
+  Act. Dely.: LTRMI
+  Plnd Dely: LTRMP
+  Plnt: PWERK
+  Type: DAUAT
+  Cat: DAUTY
+
+AFRU:
+  Confirm.: RUECK
+  Counter: RMZHL
+  Entry Date: ERSDA
+  Entered: ERNAM
+  Last Chg: LAEDA
+  By: AENAM
+  Postg Date: BUDAT
+  ObjectID: ARBID
+  Plnt: WERKS
+  Order: AUFNR
+  Act.: VORNR
+  Start Ex.: ISDD
+  Act. start: ISDZ
+  FinExecut.: IEDD
+  Act. Fin.: IEDZ
+  Yield: LMNGA
+  Rev: STOKZ
+  CcldConf: STZHL
+  C: AUERU
+
+AFVC:
+  Plan no.: AUFPL
+  Counter: APLZL
+  Act.: VORNR
+  Ctrl: STEUS
+  ID: ARBID
+  Plnt: WERKS
+  Operation Short Text: LTXA1
+  Confirm.: RUECK
+  Object number: OBJNR
+
+AFVV:
+  Plan no.: AUFPL
+  Counter: APLZL
+
+JCDS:
+  Object number: OBJNR
+  Stat.: STAT
+  ChN: CHGNR
+  User: USNAM
+  Date: UDATE
+  Time: UTIME
+  TCode: CDTCODE
+  I: INACT
+  I/U: CHIND
+
+JEST:
+  Object number: OBJNR
+  Stat.: STAT
+  I: INACT
+  ChN: CHGNR
+
+MSEG:
+  Mat. Doc.: MBLNR
+  MatYr: MJAHR
+  Item: ZEILE
+  MvT: BWART
+  Material: MATNR
+  Plnt: WERKS
+  Location: LGORT
+  Batch: CHARG
+  Sales Ord.: KDAUF
+  SO Item: KDPOS
+  D/C: SHKZG
+  BUn: MEINS
+  PO: EBELN
+  Item#2: EBELP
+  Order: AUFNR
+  Reserv.no.: RSNUM
+  Itm: RSPOS
+
+BKPF:
+  CoCd: BUKRS
+  DocumentNo: BELNR
+  Year: GJAHR
+  Type: BLART
+  Doc. Date: BLDAT
+  Pstng Date: BUDAT
+  User Name: USNAM
+  TCode: TCODE
+  Reference Key: AWKEY
+
+BSEG:
+  CoCd: BUKRS
+  DocumentNo: BELNR
+  Year: GJAHR
+  Itm: BUZEI
+  PK: BSCHL
+  AccTy: KOART
+  D/C: SHKZG
+  Amount LC: DMBTR
+  Amount: WRBTR
+  G/L Acc: HKONT
+  Customer: KUNNR
+  Supplier: LIFNR
+
+CDHDR:
+  Object: OBJECTCLAS
+  Object Value: OBJECTID
+  Doc.Number: CHANGENR
+  User: USERNAME
+  Date: UDATE
+  Time: UTIME
+  TCode: TCODE
+  Obj.change: CHANGE_IND
+  L: LANGU
+
+CDPOS:
+  Object: OBJECTCLAS
+  Object Value: OBJECTID
+  Doc.Number: CHANGENR
+  Table Name: TABNAME
+  Table Key: TABKEY
+  Field: FNAME
+  ChangeInd.: CHNGIND
+  New Value: VALUE_NEW
+  Old Value: VALUE_OLD
+
+PLAF:
+  Plnd Ord.: PLNUM
+  Material: MATNR
+  PlPl: PLWRK
+  PrPl.: PWWRK
+  Order Type: PAART
+  ProcType: BESKZ
+  Order Qty.: GSMNG
+  Start Date: PSTTR
+  Ord.Finish: PEDTR
+  Openg Dte: PERTR
+  Sales Ord.: KDAUF
+  SO Item: KDPOS
+  Reserv.no.: RSNUM
+
+RESB:
+  Reserv.no.: RSNUM
+  Itm: RSPOS
+  Del: XLOEK
+  FIs: KZEAR
+  Material: MATNR
+  Plnt: WERKS
+  ReqmtsDate: BDTER
+  Reqmnt qty: BDMNG
+  Qty.withdr: ENMNG
+  Plnd Ord.: PLNUM
+  Order: AUFNR
+  MvT: BWART
+  Plan no.: AUFPL
+  Act.: VORNR

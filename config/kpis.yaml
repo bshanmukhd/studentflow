@@ -1,0 +1,166 @@
+# Predefined KPIs. Each one appears for a dataset only if every `bind` finds an activity.
+#
+# bind:      placeholder -> regular expression (case-insensitive) matched against the dataset's
+#            activity names; the most frequent matching activity is used. Use {placeholder} below.
+# type:      share     share of cases meeting `cond` (optionally only among cases meeting `of`)
+#            duration  aggregate of a time measure, in seconds
+#            count     aggregate of a numeric measure (e.g. events per case)
+# issue:     true = the condition describes a problem; it shows up in "Top issues" on the overview.
+# better:    higher | lower  (which direction is good, for colouring and sorting)
+#
+# Condition blocks (combine with and / or / not):
+#   {has: A}                      case contains A
+#   {not_has: A}                  case does not contain A
+#   {count_ge: {activity: A, n: 2}}   A occurs at least n times (activity: null = any activity)
+#   {before: {a: A, b: B}}        first A happens before first B (both present)
+#   {not_preceded: {a: A, b: B}}  case has A, and no B happened before the first A
+#   {last_is: A}                  case ends with A
+#   {any_of: [A, B]}              case contains at least one of the activities
+#   {any_match: "regex"}          case contains an activity whose name matches the regex
+#   {between_gt: {from: A, to: B, seconds: 3600}}  time from first A to first B exceeds seconds
+#   {attr_in: {attr: vendor, values: [x, y]}}
+#   complete / incomplete         per the dataset settings
+# Measures:  throughput | events | {between: {from: A, to: B, from_occ: first, to_occ: first}}
+#            | {activity_count: A}
+# agg:       median | mean | p90 | min | max
+
+kpis:
+  - id: throughput
+    name: { en: Throughput time, de: Durchlaufzeit }
+    description: { en: Time from the first to the last event of a case., de: Zeit vom ersten bis zum letzten Ereignis eines Falls. }
+    type: duration
+    measure: throughput
+    agg: median
+    better: lower
+
+  - id: completion_rate
+    name: { en: Completion rate, de: Abschlussquote }
+    description: { en: Share of cases that reached an end activity (see dataset settings)., de: Anteil der Fälle mit Endaktivität (siehe Einstellungen). }
+    type: share
+    cond: complete
+    better: higher
+
+  - id: events_per_case
+    name: { en: Steps per case, de: Schritte pro Fall }
+    description: { en: Average number of events per case., de: Durchschnittliche Anzahl Ereignisse pro Fall. }
+    type: count
+    measure: events
+    agg: mean
+    better: lower
+
+  - id: rework_rate
+    name: { en: Rework rate, de: Nacharbeitsquote }
+    description: { en: Share of cases where some activity occurs at least twice., de: Anteil der Fälle, in denen eine Aktivität mindestens zweimal vorkommt. }
+    type: share
+    cond: { count_ge: { activity: null, n: 2 } }
+    better: lower
+
+  - id: reversal_rate
+    name: { en: Cancellation / reversal rate, de: Storno-/Umkehrquote }
+    description: { en: Share of cases with a reversal, cancellation or deletion., de: Anteil der Fälle mit Storno, Umkehrung oder Löschung. }
+    type: share
+    cond: { any_match: "(revers|cancel|storn|delet|lösch)" }
+    issue: true
+    better: lower
+
+  - id: stopped_incomplete
+    name: { en: Incomplete cases, de: Unvollständige Fälle }
+    description: { en: Cases that never reached an end activity., de: Fälle ohne Endaktivität. }
+    type: share
+    cond: incomplete
+    issue: true
+    better: lower
+
+  # ---------------------------------------------------------------- procure-to-pay
+  - id: maverick_buying
+    name: { en: PO without purchase requisition, de: Bestellung ohne Bestellanforderung }
+    description: { en: "Maverick buying: a purchase order with no requisition before it.", de: "Maverick Buying: Bestellung ohne vorherige Bestellanforderung." }
+    bind: { po: "create purchase order", pr: "purchase requisition" }
+    type: share
+    cond: { not_preceded: { a: "{po}", b: "{pr}" } }
+    issue: true
+    better: lower
+
+  - id: invoice_before_gr
+    name: { en: Invoice before goods receipt, de: Rechnung vor Wareneingang }
+    description: { en: Invoice was entered before the first goods receipt., de: Rechnung wurde vor dem ersten Wareneingang erfasst. }
+    bind: { inv: "(enter|post).*invoice|invoice receipt|miro", gr: "^post goods receipt" }
+    type: share
+    cond: { before: { a: "{inv}", b: "{gr}" } }
+    issue: true
+    better: lower
+
+  - id: partial_delivery
+    name: { en: Partial deliveries, de: Teillieferungen }
+    description: { en: Cases with more than one goods receipt., de: Fälle mit mehr als einem Wareneingang. }
+    bind: { gr: "^post goods receipt" }
+    type: share
+    cond: { count_ge: { activity: "{gr}", n: 2 } }
+    better: lower
+
+  - id: stopped_after_po
+    name: { en: Stopped after purchase order, de: Nach Bestellung abgebrochen }
+    description: { en: The last step of the case is the purchase order., de: Letzter Schritt des Falls ist die Bestellung. }
+    bind: { po: "create purchase order" }
+    type: share
+    cond: { and: [ { last_is: "{po}" }, incomplete ] }
+    issue: true
+    better: lower
+
+  - id: rfq_repeated
+    name: { en: RFQ created more than 3 times, de: Anfrage mehr als 3-mal angelegt }
+    description: { en: The case study expects three RFQs (one per vendor)., de: Die Fallstudie erwartet drei Anfragen (eine je Lieferant). }
+    bind: { rfq: "create rfq" }
+    type: share
+    cond: { count_ge: { activity: "{rfq}", n: 4 } }
+    issue: true
+    better: lower
+
+  - id: po_to_gr
+    name: { en: Time PO → goods receipt, de: Zeit Bestellung → Wareneingang }
+    bind: { po: "create purchase order", gr: "^post goods receipt" }
+    type: duration
+    measure: { between: { from: "{po}", to: "{gr}" } }
+    agg: median
+    better: lower
+
+  - id: gr_to_invoice
+    name: { en: Time goods receipt → invoice, de: Zeit Wareneingang → Rechnung }
+    bind: { gr: "^post goods receipt", inv: "(enter|post).*invoice|invoice receipt|miro" }
+    type: duration
+    measure: { between: { from: "{gr}", to: "{inv}" } }
+    agg: median
+    better: lower
+
+  # ---------------------------------------------------------------- make-to-order
+  - id: goods_issue_missing
+    name: { en: Delivery without goods issue, de: Lieferung ohne Warenausgang }
+    bind: { dlv: "create (outbound )?delivery", gi: "post goods issue" }
+    type: share
+    cond: { and: [ { has: "{dlv}" }, { not_has: "{gi}" } ] }
+    issue: true
+    better: lower
+
+  - id: billing_missing
+    name: { en: Goods issue without billing, de: Warenausgang ohne Faktura }
+    bind: { gi: "post goods issue", bill: "billing" }
+    type: share
+    cond: { and: [ { has: "{gi}" }, { not_has: "{bill}" } ] }
+    issue: true
+    better: lower
+
+  - id: mrp_repeated
+    name: { en: MRP run more than once, de: Bedarfsplanung mehrfach ausgeführt }
+    bind: { mrp: "run mrp|mrp run|md0[1-4]" }
+    type: share
+    cond: { count_ge: { activity: "{mrp}", n: 2 } }
+    issue: true
+    better: lower
+
+  - id: so_to_billing
+    name: { en: Time sales order → billing, de: Zeit Kundenauftrag → Faktura }
+    bind: { so: "create sales order", bill: "billing" }
+    type: duration
+    measure: { between: { from: "{so}", to: "{bill}" } }
+    agg: median
+    better: lower

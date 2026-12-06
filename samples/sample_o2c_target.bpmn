@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs" targetNamespace="http://studentflow.local/bpmn">
+<bpmn2:process id="target" name="O2C case study (target)" isExecutable="false">
+<bpmn2:startEvent id="start" name="Start"><bpmn2:outgoing>f0</bpmn2:outgoing></bpmn2:startEvent>
+<bpmn2:task id="t1" name="Create Quotation"><bpmn2:incoming>f0</bpmn2:incoming><bpmn2:outgoing>f1</bpmn2:outgoing></bpmn2:task>
+<bpmn2:task id="t2" name="Create Sales Order"><bpmn2:incoming>f1</bpmn2:incoming><bpmn2:outgoing>f2</bpmn2:outgoing></bpmn2:task>
+<bpmn2:task id="t3" name="Create Delivery"><bpmn2:incoming>f2</bpmn2:incoming><bpmn2:outgoing>f3</bpmn2:outgoing></bpmn2:task>
+<bpmn2:task id="t4" name="Post Goods Issue"><bpmn2:incoming>f3</bpmn2:incoming><bpmn2:outgoing>f4</bpmn2:outgoing></bpmn2:task>
+<bpmn2:task id="t5" name="Create Billing Document"><bpmn2:incoming>f4</bpmn2:incoming><bpmn2:outgoing>f5</bpmn2:outgoing></bpmn2:task>
+<bpmn2:task id="t6" name="Post Incoming Payment"><bpmn2:incoming>f5</bpmn2:incoming><bpmn2:outgoing>f6</bpmn2:outgoing></bpmn2:task>
+<bpmn2:endEvent id="end" name="End"><bpmn2:incoming>f6</bpmn2:incoming></bpmn2:endEvent>
+<bpmn2:sequenceFlow id="f0" name="" sourceRef="start" targetRef="t1"/>
+<bpmn2:sequenceFlow id="f1" name="" sourceRef="t1" targetRef="t2"/>
+<bpmn2:sequenceFlow id="f2" name="" sourceRef="t2" targetRef="t3"/>
+<bpmn2:sequenceFlow id="f3" name="" sourceRef="t3" targetRef="t4"/>
+<bpmn2:sequenceFlow id="f4" name="" sourceRef="t4" targetRef="t5"/>
+<bpmn2:sequenceFlow id="f5" name="" sourceRef="t5" targetRef="t6"/>
+<bpmn2:sequenceFlow id="f6" name="" sourceRef="t6" targetRef="end"/>
+</bpmn2:process>
+<bpmndi:BPMNDiagram id="dia"><bpmndi:BPMNPlane id="plane" bpmnElement="target">
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="80" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t1_di" bpmnElement="t1"><dc:Bounds x="161" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t2_di" bpmnElement="t2"><dc:Bounds x="316" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t3_di" bpmnElement="t3"><dc:Bounds x="471" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t4_di" bpmnElement="t4"><dc:Bounds x="626" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t5_di" bpmnElement="t5"><dc:Bounds x="781" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t6_di" bpmnElement="t6"><dc:Bounds x="936" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1091" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="f0_di" bpmnElement="f0"><di:waypoint x="116" y="140"/><di:waypoint x="161" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="271" y="140"/><di:waypoint x="316" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="426" y="140"/><di:waypoint x="471" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="581" y="140"/><di:waypoint x="626" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="736" y="140"/><di:waypoint x="781" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="891" y="140"/><di:waypoint x="936" y="140"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="1046" y="140"/><di:waypoint x="1091" y="140"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn2:definitions>

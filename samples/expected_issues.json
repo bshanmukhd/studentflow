@@ -1,0 +1,106 @@
+{
+  "p2p": {
+    "LEARN-703": [
+      "po_without_pr"
+    ],
+    "LEARN-707": [
+      "invoice_before_gr"
+    ],
+    "LEARN-712": [
+      "rfq_repeated"
+    ],
+    "LEARN-716": [
+      "gr_reversed"
+    ],
+    "LEARN-721": [
+      "stopped_after_po"
+    ],
+    "LEARN-725": [
+      "long_gap_po_gr"
+    ],
+    "LEARN-730": [
+      "invoice_cancelled"
+    ],
+    "LEARN-734": [
+      "payment_missing"
+    ],
+    "LEARN-738": [
+      "partial_delivery"
+    ]
+  },
+  "mto": {
+    "BPRO-04": [
+      "goods_issue_missing"
+    ],
+    "BPRO-09": [
+      "operation_not_confirmed"
+    ],
+    "BPRO-13": [
+      "po_without_pr"
+    ],
+    "BPRO-17": [
+      "mrp_repeated"
+    ],
+    "BPRO-21": [
+      "goods_issue_reversed"
+    ],
+    "BPRO-26": [
+      "billing_missing"
+    ],
+    "BPRO-30": [
+      "long_gap_so_mrp"
+    ],
+    "BPRO-35": [
+      "wrong_order_motorbike_before_engine_gr"
+    ]
+  },
+  "o2c": {
+    "LEARN-703": [
+      "no_quotation"
+    ],
+    "LEARN-708": [
+      "billing_before_gi"
+    ],
+    "LEARN-712": [
+      "gi_reversed"
+    ],
+    "LEARN-717": [
+      "billing_cancelled"
+    ],
+    "LEARN-721": [
+      "payment_missing"
+    ],
+    "LEARN-726": [
+      "stopped_after_delivery"
+    ],
+    "LEARN-730": [
+      "partial_delivery"
+    ],
+    "LEARN-735": [
+      "so_changed"
+    ]
+  },
+  "mts": {
+    "LEARN-704": [
+      "gi_missing"
+    ],
+    "LEARN-709": [
+      "operation_not_confirmed"
+    ],
+    "LEARN-713": [
+      "gr_before_confirmation"
+    ],
+    "LEARN-718": [
+      "confirmation_cancelled"
+    ],
+    "LEARN-722": [
+      "not_completed"
+    ],
+    "LEARN-727": [
+      "partial_gr"
+    ],
+    "LEARN-731": [
+      "not_released_first"
+    ]
+  }
+}

@@ -1,0 +1,329 @@
+case_id,activity,timestamp,user,document_number,document_type,student,semester,production_order,material,material_description,quantity,plant,from_planned_order,instructor_case
+1000501,Create Production Order,2025-12-06 09:11:00,LEARN-701,1000501,Production order,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Release Production Order,2025-12-06 09:13:35,LEARN-701,1000501,Production order,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Goods Issue for Production,2025-12-06 09:16:43,LEARN-701,4900030101/2025,Material document,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Confirm Operation 0010,2025-12-06 09:17:37,LEARN-701,1000501/0010,Confirmation,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Confirm Operation 0020,2025-12-06 09:20:12,LEARN-701,1000501/0020,Confirmation,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Confirm Operation 0030,2025-12-06 09:21:51,LEARN-701,1000501/0030,Confirmation,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Goods Receipt Production Order,2025-12-06 09:27:22,LEARN-701,4900030102/2025,Material document,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000501,Complete Technically,2025-12-06 09:28:06,LEARN-701,1000501,Production order,LEARN-701,WS 2025/26,1000501,ORMN1701,Men's Off Road Bike,20,DL00,yes,no
+1000502,Create Production Order,2026-05-17 10:49:00,LEARN-702,1000502,Production order,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Release Production Order,2026-05-17 10:55:32,LEARN-702,1000502,Production order,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Goods Issue for Production,2026-05-17 10:58:47,LEARN-702,4900030103/2026,Material document,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Confirm Operation 0010,2026-05-17 11:05:22,LEARN-702,1000502/0010,Confirmation,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Confirm Operation 0020,2026-05-17 11:11:26,LEARN-702,1000502/0020,Confirmation,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Confirm Operation 0030,2026-05-17 11:15:19,LEARN-702,1000502/0030,Confirmation,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Goods Receipt Production Order,2026-05-17 11:21:01,LEARN-702,4900030104/2026,Material document,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000502,Complete Technically,2026-05-17 11:25:08,LEARN-702,1000502,Production order,LEARN-702,SS 2026,1000502,DXTR1702,Deluxe Touring Bike (black),25,DL00,no,no
+1000503,Create Production Order,2025-11-30 13:04:00,LEARN-703,1000503,Production order,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Release Production Order,2025-11-30 13:07:04,LEARN-703,1000503,Production order,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Goods Issue for Production,2025-11-30 13:13:00,LEARN-703,4900030105/2025,Material document,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Confirm Operation 0010,2025-11-30 13:15:01,LEARN-703,1000503/0010,Confirmation,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Confirm Operation 0020,2025-11-30 13:16:38,LEARN-703,1000503/0020,Confirmation,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Confirm Operation 0030,2025-11-30 13:21:39,LEARN-703,1000503/0030,Confirmation,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Goods Receipt Production Order,2025-11-30 13:22:54,LEARN-703,4900030106/2025,Material document,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000503,Complete Technically,2025-11-30 13:28:35,LEARN-703,1000503,Production order,LEARN-703,WS 2025/26,1000503,PRTR1703,Professional Touring Bike (black),20,DL00,yes,no
+1000504,Create Production Order,2026-05-17 12:20:00,LEARN-704,1000504,Production order,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Release Production Order,2026-05-17 12:26:00,LEARN-704,1000504,Production order,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Confirm Operation 0010,2026-05-17 12:29:08,LEARN-704,1000504/0010,Confirmation,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Confirm Operation 0020,2026-05-17 12:30:05,LEARN-704,1000504/0020,Confirmation,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Confirm Operation 0030,2026-05-17 12:33:41,LEARN-704,1000504/0030,Confirmation,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Goods Receipt Production Order,2026-05-17 12:37:38,LEARN-704,4900030107/2026,Material document,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000504,Complete Technically,2026-05-17 12:39:07,LEARN-704,1000504,Production order,LEARN-704,SS 2026,1000504,ORMN1704,Men's Off Road Bike,10,DL00,yes,no
+1000505,Create Production Order,2025-12-10 15:58:00,LEARN-705,1000505,Production order,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Release Production Order,2025-12-10 16:00:16,LEARN-705,1000505,Production order,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Goods Issue for Production,2025-12-10 16:02:02,LEARN-705,4900030108/2025,Material document,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Confirm Operation 0010,2025-12-10 16:04:54,LEARN-705,1000505/0010,Confirmation,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Confirm Operation 0020,2025-12-10 16:07:40,LEARN-705,1000505/0020,Confirmation,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Confirm Operation 0030,2025-12-10 16:08:45,LEARN-705,1000505/0030,Confirmation,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Goods Receipt Production Order,2025-12-10 16:09:47,LEARN-705,4900030109/2025,Material document,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000505,Complete Technically,2025-12-10 16:16:11,LEARN-705,1000505,Production order,LEARN-705,WS 2025/26,1000505,DXTR1705,Deluxe Touring Bike (black),10,DL00,no,no
+1000506,Create Production Order,2026-06-07 08:47:00,LEARN-706,1000506,Production order,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Release Production Order,2026-06-07 08:53:35,LEARN-706,1000506,Production order,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Goods Issue for Production,2026-06-07 09:00:32,LEARN-706,4900030110/2026,Material document,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Confirm Operation 0010,2026-06-07 09:06:46,LEARN-706,1000506/0010,Confirmation,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Confirm Operation 0020,2026-06-07 09:10:14,LEARN-706,1000506/0020,Confirmation,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Confirm Operation 0030,2026-06-07 09:14:03,LEARN-706,1000506/0030,Confirmation,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Goods Receipt Production Order,2026-06-07 09:18:44,LEARN-706,4900030111/2026,Material document,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000506,Complete Technically,2026-06-07 09:24:46,LEARN-706,1000506,Production order,LEARN-706,SS 2026,1000506,PRTR1706,Professional Touring Bike (black),25,DL00,yes,no
+1000507,Create Production Order,2025-12-09 10:14:00,LEARN-707,1000507,Production order,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Release Production Order,2025-12-09 10:18:33,LEARN-707,1000507,Production order,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Goods Issue for Production,2025-12-09 10:25:30,LEARN-707,4900030112/2025,Material document,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Confirm Operation 0010,2025-12-09 10:32:00,LEARN-707,1000507/0010,Confirmation,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Confirm Operation 0020,2025-12-09 10:35:37,LEARN-707,1000507/0020,Confirmation,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Confirm Operation 0030,2025-12-09 10:41:32,LEARN-707,1000507/0030,Confirmation,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Goods Receipt Production Order,2025-12-09 10:48:29,LEARN-707,4900030113/2025,Material document,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000507,Complete Technically,2025-12-09 10:49:31,LEARN-707,1000507,Production order,LEARN-707,WS 2025/26,1000507,ORMN1707,Men's Off Road Bike,20,DL00,yes,no
+1000508,Create Production Order,2026-05-28 10:00:00,LEARN-708,1000508,Production order,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Release Production Order,2026-05-28 10:00:47,LEARN-708,1000508,Production order,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Goods Issue for Production,2026-05-28 10:06:23,LEARN-708,4900030114/2026,Material document,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Confirm Operation 0010,2026-05-28 10:12:12,LEARN-708,1000508/0010,Confirmation,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Confirm Operation 0020,2026-05-28 10:18:23,LEARN-708,1000508/0020,Confirmation,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Confirm Operation 0030,2026-05-28 10:23:47,LEARN-708,1000508/0030,Confirmation,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Goods Receipt Production Order,2026-05-28 10:29:05,LEARN-708,4900030115/2026,Material document,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000508,Complete Technically,2026-05-28 10:32:09,LEARN-708,1000508,Production order,LEARN-708,SS 2026,1000508,DXTR1708,Deluxe Touring Bike (black),10,DL00,no,no
+1000509,Create Production Order,2025-12-02 11:25:00,LEARN-709,1000509,Production order,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Release Production Order,2025-12-02 11:28:44,LEARN-709,1000509,Production order,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Goods Issue for Production,2025-12-02 11:32:18,LEARN-709,4900030116/2025,Material document,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Confirm Operation 0010,2025-12-02 11:33:55,LEARN-709,1000509/0010,Confirmation,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Confirm Operation 0030,2025-12-02 11:36:29,LEARN-709,1000509/0030,Confirmation,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Goods Receipt Production Order,2025-12-02 11:42:19,LEARN-709,4900030117/2025,Material document,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000509,Complete Technically,2025-12-02 11:49:05,LEARN-709,1000509,Production order,LEARN-709,WS 2025/26,1000509,PRTR1709,Professional Touring Bike (black),10,DL00,yes,no
+1000510,Create Production Order,2026-05-14 14:48:00,LEARN-710,1000510,Production order,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Release Production Order,2026-05-14 14:54:26,LEARN-710,1000510,Production order,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Goods Issue for Production,2026-05-14 15:00:25,LEARN-710,4900030118/2026,Material document,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Confirm Operation 0010,2026-05-14 15:05:07,LEARN-710,1000510/0010,Confirmation,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Confirm Operation 0020,2026-05-14 15:06:49,LEARN-710,1000510/0020,Confirmation,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Confirm Operation 0030,2026-05-14 15:08:42,LEARN-710,1000510/0030,Confirmation,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Goods Receipt Production Order,2026-05-14 15:10:53,LEARN-710,4900030119/2026,Material document,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000510,Complete Technically,2026-05-14 15:17:01,LEARN-710,1000510,Production order,LEARN-710,SS 2026,1000510,ORMN1710,Men's Off Road Bike,10,DL00,yes,no
+1000511,Create Production Order,2025-11-10 12:58:00,LEARN-711,1000511,Production order,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Release Production Order,2025-11-10 12:59:12,LEARN-711,1000511,Production order,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Goods Issue for Production,2025-11-10 13:02:11,LEARN-711,4900030120/2025,Material document,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Confirm Operation 0010,2025-11-10 13:03:29,LEARN-711,1000511/0010,Confirmation,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Confirm Operation 0020,2025-11-10 13:04:12,LEARN-711,1000511/0020,Confirmation,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Confirm Operation 0030,2025-11-10 13:08:34,LEARN-711,1000511/0030,Confirmation,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Goods Receipt Production Order,2025-11-10 13:11:34,LEARN-711,4900030121/2025,Material document,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000511,Complete Technically,2025-11-10 13:13:45,LEARN-711,1000511,Production order,LEARN-711,WS 2025/26,1000511,DXTR1711,Deluxe Touring Bike (black),25,DL00,no,no
+1000512,Create Production Order,2026-06-13 11:54:00,LEARN-712,1000512,Production order,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Release Production Order,2026-06-13 11:57:03,LEARN-712,1000512,Production order,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Goods Issue for Production,2026-06-13 12:01:50,LEARN-712,4900030122/2026,Material document,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Confirm Operation 0010,2026-06-13 12:04:44,LEARN-712,1000512/0010,Confirmation,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Confirm Operation 0020,2026-06-13 12:05:57,LEARN-712,1000512/0020,Confirmation,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Confirm Operation 0030,2026-06-13 12:10:59,LEARN-712,1000512/0030,Confirmation,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Goods Receipt Production Order,2026-06-13 12:16:46,LEARN-712,4900030123/2026,Material document,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000512,Complete Technically,2026-06-13 12:20:14,LEARN-712,1000512,Production order,LEARN-712,SS 2026,1000512,PRTR1712,Professional Touring Bike (black),10,DL00,yes,no
+1000513,Create Production Order,2025-12-14 15:04:00,LEARN-713,1000513,Production order,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Release Production Order,2025-12-14 15:08:51,LEARN-713,1000513,Production order,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Goods Issue for Production,2025-12-14 15:12:04,LEARN-713,4900030124/2025,Material document,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Goods Receipt Production Order,2025-12-14 15:16:09,LEARN-713,4900030125/2025,Material document,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Confirm Operation 0010,2025-12-14 15:20:15,LEARN-713,1000513/0010,Confirmation,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Confirm Operation 0020,2025-12-14 15:23:29,LEARN-713,1000513/0020,Confirmation,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Confirm Operation 0030,2025-12-14 15:28:49,LEARN-713,1000513/0030,Confirmation,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000513,Complete Technically,2025-12-14 15:33:19,LEARN-713,1000513,Production order,LEARN-713,WS 2025/26,1000513,ORMN1713,Men's Off Road Bike,20,DL00,yes,no
+1000514,Create Production Order,2026-05-15 13:16:00,LEARN-714,1000514,Production order,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Release Production Order,2026-05-15 13:17:47,LEARN-714,1000514,Production order,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Goods Issue for Production,2026-05-15 13:24:03,LEARN-714,4900030126/2026,Material document,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Confirm Operation 0010,2026-05-15 13:25:50,LEARN-714,1000514/0010,Confirmation,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Confirm Operation 0020,2026-05-15 13:27:08,LEARN-714,1000514/0020,Confirmation,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Confirm Operation 0030,2026-05-15 13:31:34,LEARN-714,1000514/0030,Confirmation,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Goods Receipt Production Order,2026-05-15 13:35:36,LEARN-714,4900030127/2026,Material document,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000514,Complete Technically,2026-05-15 13:41:49,LEARN-714,1000514,Production order,LEARN-714,SS 2026,1000514,DXTR1714,Deluxe Touring Bike (black),10,DL00,no,no
+1000515,Create Production Order,2025-12-02 15:05:00,LEARN-715,1000515,Production order,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Release Production Order,2025-12-02 15:10:34,LEARN-715,1000515,Production order,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Goods Issue for Production,2025-12-02 15:12:22,LEARN-715,4900030128/2025,Material document,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Confirm Operation 0010,2025-12-02 15:15:24,LEARN-715,1000515/0010,Confirmation,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Confirm Operation 0020,2025-12-02 15:20:37,LEARN-715,1000515/0020,Confirmation,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Confirm Operation 0030,2025-12-02 15:25:34,LEARN-715,1000515/0030,Confirmation,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Goods Receipt Production Order,2025-12-02 15:29:19,LEARN-715,4900030129/2025,Material document,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000515,Complete Technically,2025-12-02 15:32:03,LEARN-715,1000515,Production order,LEARN-715,WS 2025/26,1000515,PRTR1715,Professional Touring Bike (black),20,DL00,yes,no
+1000516,Create Production Order,2026-05-13 11:35:00,LEARN-716,1000516,Production order,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Release Production Order,2026-05-13 11:36:17,LEARN-716,1000516,Production order,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Goods Issue for Production,2026-05-13 11:41:15,LEARN-716,4900030130/2026,Material document,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Confirm Operation 0010,2026-05-13 11:44:14,LEARN-716,1000516/0010,Confirmation,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Confirm Operation 0020,2026-05-13 11:48:25,LEARN-716,1000516/0020,Confirmation,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Confirm Operation 0030,2026-05-13 11:54:59,LEARN-716,1000516/0030,Confirmation,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Goods Receipt Production Order,2026-05-13 11:56:50,LEARN-716,4900030131/2026,Material document,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000516,Complete Technically,2026-05-13 12:01:21,LEARN-716,1000516,Production order,LEARN-716,SS 2026,1000516,ORMN1716,Men's Off Road Bike,20,DL00,yes,no
+1000517,Create Production Order,2025-11-26 10:14:00,LEARN-717,1000517,Production order,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Release Production Order,2025-11-26 10:17:47,LEARN-717,1000517,Production order,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Goods Issue for Production,2025-11-26 10:22:57,LEARN-717,4900030132/2025,Material document,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Confirm Operation 0010,2025-11-26 10:24:34,LEARN-717,1000517/0010,Confirmation,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Confirm Operation 0020,2025-11-26 10:27:57,LEARN-717,1000517/0020,Confirmation,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Confirm Operation 0030,2025-11-26 10:31:23,LEARN-717,1000517/0030,Confirmation,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Goods Receipt Production Order,2025-11-26 10:36:17,LEARN-717,4900030133/2025,Material document,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000517,Complete Technically,2025-11-26 10:38:11,LEARN-717,1000517,Production order,LEARN-717,WS 2025/26,1000517,DXTR1717,Deluxe Touring Bike (black),25,DL00,no,no
+1000518,Create Production Order,2026-05-11 09:58:00,LEARN-718,1000518,Production order,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Release Production Order,2026-05-11 10:04:05,LEARN-718,1000518,Production order,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Goods Issue for Production,2026-05-11 10:10:34,LEARN-718,4900030134/2026,Material document,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Confirm Operation 0010,2026-05-11 10:17:07,LEARN-718,1000518/0010,Confirmation,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Confirm Operation 0020,2026-05-11 10:21:13,LEARN-718,1000518/0020,Confirmation,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Cancel Confirmation 0020,2026-05-11 10:25:08,LEARN-718,1000518/0020,Confirmation,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Confirm Operation 0020,2026-05-11 10:30:42,LEARN-718,1000518/0020,Confirmation,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Confirm Operation 0030,2026-05-11 10:36:45,LEARN-718,1000518/0030,Confirmation,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Goods Receipt Production Order,2026-05-11 10:43:45,LEARN-718,4900030135/2026,Material document,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000518,Complete Technically,2026-05-11 10:50:16,LEARN-718,1000518,Production order,LEARN-718,SS 2026,1000518,PRTR1718,Professional Touring Bike (black),20,DL00,yes,no
+1000519,Create Production Order,2025-12-12 15:14:00,LEARN-719,1000519,Production order,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Release Production Order,2025-12-12 15:16:00,LEARN-719,1000519,Production order,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Goods Issue for Production,2025-12-12 15:22:34,LEARN-719,4900030136/2025,Material document,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Confirm Operation 0010,2025-12-12 15:24:29,LEARN-719,1000519/0010,Confirmation,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Confirm Operation 0020,2025-12-12 15:31:25,LEARN-719,1000519/0020,Confirmation,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Confirm Operation 0030,2025-12-12 15:32:07,LEARN-719,1000519/0030,Confirmation,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Goods Receipt Production Order,2025-12-12 15:35:37,LEARN-719,4900030137/2025,Material document,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000519,Complete Technically,2025-12-12 15:38:56,LEARN-719,1000519,Production order,LEARN-719,WS 2025/26,1000519,ORMN1719,Men's Off Road Bike,10,DL00,yes,no
+1000520,Create Production Order,2026-05-11 11:38:00,LEARN-720,1000520,Production order,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Release Production Order,2026-05-11 11:40:05,LEARN-720,1000520,Production order,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Goods Issue for Production,2026-05-11 11:42:21,LEARN-720,4900030138/2026,Material document,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Confirm Operation 0010,2026-05-11 11:47:39,LEARN-720,1000520/0010,Confirmation,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Confirm Operation 0020,2026-05-11 11:48:27,LEARN-720,1000520/0020,Confirmation,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Confirm Operation 0030,2026-05-11 11:49:46,LEARN-720,1000520/0030,Confirmation,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Goods Receipt Production Order,2026-05-11 11:51:27,LEARN-720,4900030139/2026,Material document,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000520,Complete Technically,2026-05-11 11:52:55,LEARN-720,1000520,Production order,LEARN-720,SS 2026,1000520,DXTR1720,Deluxe Touring Bike (black),10,DL00,no,no
+1000521,Create Production Order,2025-12-05 08:40:00,LEARN-721,1000521,Production order,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Release Production Order,2025-12-05 08:44:06,LEARN-721,1000521,Production order,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Goods Issue for Production,2025-12-05 08:45:51,LEARN-721,4900030140/2025,Material document,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Confirm Operation 0010,2025-12-05 08:48:54,LEARN-721,1000521/0010,Confirmation,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Confirm Operation 0020,2025-12-05 08:54:57,LEARN-721,1000521/0020,Confirmation,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Confirm Operation 0030,2025-12-05 08:56:59,LEARN-721,1000521/0030,Confirmation,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Goods Receipt Production Order,2025-12-05 09:03:26,LEARN-721,4900030141/2025,Material document,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000521,Complete Technically,2025-12-05 09:09:23,LEARN-721,1000521,Production order,LEARN-721,WS 2025/26,1000521,PRTR1721,Professional Touring Bike (black),20,DL00,yes,no
+1000522,Create Production Order,2026-05-15 13:34:00,LEARN-722,1000522,Production order,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Release Production Order,2026-05-15 13:37:23,LEARN-722,1000522,Production order,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Goods Issue for Production,2026-05-15 13:43:37,LEARN-722,4900030142/2026,Material document,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Confirm Operation 0010,2026-05-15 13:49:35,LEARN-722,1000522/0010,Confirmation,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Confirm Operation 0020,2026-05-15 13:52:42,LEARN-722,1000522/0020,Confirmation,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Confirm Operation 0030,2026-05-15 13:53:30,LEARN-722,1000522/0030,Confirmation,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000522,Goods Receipt Production Order,2026-05-15 13:54:27,LEARN-722,4900030143/2026,Material document,LEARN-722,SS 2026,1000522,ORMN1722,Men's Off Road Bike,25,DL00,yes,no
+1000523,Create Production Order,2025-11-23 09:12:00,LEARN-723,1000523,Production order,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Release Production Order,2025-11-23 09:14:04,LEARN-723,1000523,Production order,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Goods Issue for Production,2025-11-23 09:15:22,LEARN-723,4900030144/2025,Material document,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Confirm Operation 0010,2025-11-23 09:17:30,LEARN-723,1000523/0010,Confirmation,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Confirm Operation 0020,2025-11-23 09:22:57,LEARN-723,1000523/0020,Confirmation,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Confirm Operation 0030,2025-11-23 09:24:36,LEARN-723,1000523/0030,Confirmation,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Goods Receipt Production Order,2025-11-23 09:26:36,LEARN-723,4900030145/2025,Material document,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000523,Complete Technically,2025-11-23 09:30:55,LEARN-723,1000523,Production order,LEARN-723,WS 2025/26,1000523,DXTR1723,Deluxe Touring Bike (black),10,DL00,no,no
+1000524,Create Production Order,2026-05-28 14:52:00,LEARN-724,1000524,Production order,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Release Production Order,2026-05-28 14:54:47,LEARN-724,1000524,Production order,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Goods Issue for Production,2026-05-28 15:00:26,LEARN-724,4900030146/2026,Material document,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Confirm Operation 0010,2026-05-28 15:03:26,LEARN-724,1000524/0010,Confirmation,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Confirm Operation 0020,2026-05-28 15:05:22,LEARN-724,1000524/0020,Confirmation,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Confirm Operation 0030,2026-05-28 15:08:35,LEARN-724,1000524/0030,Confirmation,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Goods Receipt Production Order,2026-05-28 15:11:29,LEARN-724,4900030147/2026,Material document,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000524,Complete Technically,2026-05-28 15:15:36,LEARN-724,1000524,Production order,LEARN-724,SS 2026,1000524,PRTR1724,Professional Touring Bike (black),20,DL00,yes,no
+1000525,Create Production Order,2025-11-20 10:30:00,LEARN-725,1000525,Production order,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Release Production Order,2025-11-20 10:33:05,LEARN-725,1000525,Production order,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Goods Issue for Production,2025-11-20 10:37:35,LEARN-725,4900030148/2025,Material document,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Confirm Operation 0010,2025-11-20 10:42:24,LEARN-725,1000525/0010,Confirmation,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Confirm Operation 0020,2025-11-20 10:47:05,LEARN-725,1000525/0020,Confirmation,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Confirm Operation 0030,2025-11-20 10:50:09,LEARN-725,1000525/0030,Confirmation,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Goods Receipt Production Order,2025-11-20 10:53:21,LEARN-725,4900030149/2025,Material document,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000525,Complete Technically,2025-11-20 10:59:53,LEARN-725,1000525,Production order,LEARN-725,WS 2025/26,1000525,ORMN1725,Men's Off Road Bike,10,DL00,yes,no
+1000526,Create Production Order,2026-06-08 15:24:00,LEARN-726,1000526,Production order,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Release Production Order,2026-06-08 15:28:34,LEARN-726,1000526,Production order,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Goods Issue for Production,2026-06-08 15:30:11,LEARN-726,4900030150/2026,Material document,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Confirm Operation 0010,2026-06-08 15:36:44,LEARN-726,1000526/0010,Confirmation,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Confirm Operation 0020,2026-06-08 15:39:46,LEARN-726,1000526/0020,Confirmation,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Confirm Operation 0030,2026-06-08 15:45:24,LEARN-726,1000526/0030,Confirmation,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Goods Receipt Production Order,2026-06-08 15:47:42,LEARN-726,4900030151/2026,Material document,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000526,Complete Technically,2026-06-08 15:50:30,LEARN-726,1000526,Production order,LEARN-726,SS 2026,1000526,DXTR1726,Deluxe Touring Bike (black),20,DL00,no,no
+1000527,Create Production Order,2025-11-24 15:57:00,LEARN-727,1000527,Production order,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Release Production Order,2025-11-24 15:59:09,LEARN-727,1000527,Production order,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Goods Issue for Production,2025-11-24 16:02:45,LEARN-727,4900030152/2025,Material document,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Confirm Operation 0010,2025-11-24 16:03:46,LEARN-727,1000527/0010,Confirmation,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Confirm Operation 0020,2025-11-24 16:07:32,LEARN-727,1000527/0020,Confirmation,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Confirm Operation 0030,2025-11-24 16:10:07,LEARN-727,1000527/0030,Confirmation,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Goods Receipt Production Order,2025-11-24 16:14:24,LEARN-727,4900030153/2025,Material document,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Goods Receipt Production Order,2025-11-24 16:18:43,LEARN-727,4900030154/2025,Material document,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000527,Complete Technically,2025-11-24 16:21:59,LEARN-727,1000527,Production order,LEARN-727,WS 2025/26,1000527,PRTR1727,Professional Touring Bike (black),25,DL00,yes,no
+1000528,Create Production Order,2026-05-13 12:34:00,LEARN-728,1000528,Production order,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Release Production Order,2026-05-13 12:38:23,LEARN-728,1000528,Production order,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Goods Issue for Production,2026-05-13 12:39:52,LEARN-728,4900030155/2026,Material document,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Confirm Operation 0010,2026-05-13 12:40:34,LEARN-728,1000528/0010,Confirmation,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Confirm Operation 0020,2026-05-13 12:43:11,LEARN-728,1000528/0020,Confirmation,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Confirm Operation 0030,2026-05-13 12:48:26,LEARN-728,1000528/0030,Confirmation,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Goods Receipt Production Order,2026-05-13 12:51:40,LEARN-728,4900030156/2026,Material document,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000528,Complete Technically,2026-05-13 12:52:29,LEARN-728,1000528,Production order,LEARN-728,SS 2026,1000528,ORMN1728,Men's Off Road Bike,25,DL00,yes,no
+1000529,Create Production Order,2025-11-21 11:42:00,LEARN-729,1000529,Production order,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Release Production Order,2025-11-21 11:45:26,LEARN-729,1000529,Production order,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Goods Issue for Production,2025-11-21 11:51:43,LEARN-729,4900030157/2025,Material document,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Confirm Operation 0010,2025-11-21 11:58:26,LEARN-729,1000529/0010,Confirmation,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Confirm Operation 0020,2025-11-21 12:04:31,LEARN-729,1000529/0020,Confirmation,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Confirm Operation 0030,2025-11-21 12:08:04,LEARN-729,1000529/0030,Confirmation,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Goods Receipt Production Order,2025-11-21 12:12:31,LEARN-729,4900030158/2025,Material document,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000529,Complete Technically,2025-11-21 12:17:25,LEARN-729,1000529,Production order,LEARN-729,WS 2025/26,1000529,DXTR1729,Deluxe Touring Bike (black),25,DL00,no,no
+1000530,Create Production Order,2026-05-11 08:18:00,LEARN-730,1000530,Production order,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Release Production Order,2026-05-11 08:24:14,LEARN-730,1000530,Production order,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Goods Issue for Production,2026-05-11 08:26:47,LEARN-730,4900030159/2026,Material document,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Confirm Operation 0010,2026-05-11 08:32:16,LEARN-730,1000530/0010,Confirmation,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Confirm Operation 0020,2026-05-11 08:35:50,LEARN-730,1000530/0020,Confirmation,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Confirm Operation 0030,2026-05-11 08:42:11,LEARN-730,1000530/0030,Confirmation,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Goods Receipt Production Order,2026-05-11 08:42:55,LEARN-730,4900030160/2026,Material document,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000530,Complete Technically,2026-05-11 08:46:33,LEARN-730,1000530,Production order,LEARN-730,SS 2026,1000530,PRTR1730,Professional Touring Bike (black),10,DL00,yes,no
+1000531,Create Production Order,2025-11-20 08:51:00,LEARN-731,1000531,Production order,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Goods Issue for Production,2025-11-20 08:55:44,LEARN-731,4900030161/2025,Material document,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Release Production Order,2025-11-20 08:56:48,LEARN-731,1000531,Production order,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Confirm Operation 0010,2025-11-20 09:03:22,LEARN-731,1000531/0010,Confirmation,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Confirm Operation 0020,2025-11-20 09:04:39,LEARN-731,1000531/0020,Confirmation,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Confirm Operation 0030,2025-11-20 09:07:57,LEARN-731,1000531/0030,Confirmation,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Goods Receipt Production Order,2025-11-20 09:11:53,LEARN-731,4900030162/2025,Material document,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000531,Complete Technically,2025-11-20 09:13:34,LEARN-731,1000531,Production order,LEARN-731,WS 2025/26,1000531,ORMN1731,Men's Off Road Bike,25,DL00,yes,no
+1000532,Create Production Order,2026-05-21 15:16:00,LEARN-732,1000532,Production order,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Release Production Order,2026-05-21 15:18:38,LEARN-732,1000532,Production order,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Goods Issue for Production,2026-05-21 15:23:49,LEARN-732,4900030163/2026,Material document,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Confirm Operation 0010,2026-05-21 15:24:42,LEARN-732,1000532/0010,Confirmation,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Confirm Operation 0020,2026-05-21 15:28:25,LEARN-732,1000532/0020,Confirmation,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Confirm Operation 0030,2026-05-21 15:29:44,LEARN-732,1000532/0030,Confirmation,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Goods Receipt Production Order,2026-05-21 15:30:50,LEARN-732,4900030164/2026,Material document,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000532,Complete Technically,2026-05-21 15:31:57,LEARN-732,1000532,Production order,LEARN-732,SS 2026,1000532,DXTR1732,Deluxe Touring Bike (black),10,DL00,no,no
+1000533,Create Production Order,2025-11-11 13:53:00,LEARN-733,1000533,Production order,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Release Production Order,2025-11-11 13:57:54,LEARN-733,1000533,Production order,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Goods Issue for Production,2025-11-11 13:59:31,LEARN-733,4900030165/2025,Material document,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Confirm Operation 0010,2025-11-11 14:04:47,LEARN-733,1000533/0010,Confirmation,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Confirm Operation 0020,2025-11-11 14:08:16,LEARN-733,1000533/0020,Confirmation,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Confirm Operation 0030,2025-11-11 14:12:45,LEARN-733,1000533/0030,Confirmation,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Goods Receipt Production Order,2025-11-11 14:15:22,LEARN-733,4900030166/2025,Material document,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000533,Complete Technically,2025-11-11 14:22:02,LEARN-733,1000533,Production order,LEARN-733,WS 2025/26,1000533,PRTR1733,Professional Touring Bike (black),25,DL00,yes,no
+1000534,Create Production Order,2026-06-14 15:01:00,LEARN-734,1000534,Production order,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Release Production Order,2026-06-14 15:01:45,LEARN-734,1000534,Production order,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Goods Issue for Production,2026-06-14 15:05:45,LEARN-734,4900030167/2026,Material document,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Confirm Operation 0010,2026-06-14 15:06:33,LEARN-734,1000534/0010,Confirmation,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Confirm Operation 0020,2026-06-14 15:13:26,LEARN-734,1000534/0020,Confirmation,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Confirm Operation 0030,2026-06-14 15:18:51,LEARN-734,1000534/0030,Confirmation,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Goods Receipt Production Order,2026-06-14 15:24:57,LEARN-734,4900030168/2026,Material document,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000534,Complete Technically,2026-06-14 15:26:23,LEARN-734,1000534,Production order,LEARN-734,SS 2026,1000534,ORMN1734,Men's Off Road Bike,10,DL00,yes,no
+1000535,Create Production Order,2025-11-17 11:40:00,LEARN-735,1000535,Production order,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Release Production Order,2025-11-17 11:45:35,LEARN-735,1000535,Production order,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Goods Issue for Production,2025-11-17 11:50:57,LEARN-735,4900030169/2025,Material document,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Confirm Operation 0010,2025-11-17 11:55:19,LEARN-735,1000535/0010,Confirmation,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Confirm Operation 0020,2025-11-17 12:00:44,LEARN-735,1000535/0020,Confirmation,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Confirm Operation 0030,2025-11-17 12:07:18,LEARN-735,1000535/0030,Confirmation,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Goods Receipt Production Order,2025-11-17 12:08:25,LEARN-735,4900030170/2025,Material document,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000535,Complete Technically,2025-11-17 12:12:24,LEARN-735,1000535,Production order,LEARN-735,WS 2025/26,1000535,DXTR1735,Deluxe Touring Bike (black),25,DL00,no,no
+1000536,Create Production Order,2026-06-10 11:04:00,LEARN-736,1000536,Production order,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Release Production Order,2026-06-10 11:07:54,LEARN-736,1000536,Production order,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Goods Issue for Production,2026-06-10 11:09:31,LEARN-736,4900030171/2026,Material document,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Confirm Operation 0010,2026-06-10 11:15:42,LEARN-736,1000536/0010,Confirmation,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Confirm Operation 0020,2026-06-10 11:20:50,LEARN-736,1000536/0020,Confirmation,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Confirm Operation 0030,2026-06-10 11:22:38,LEARN-736,1000536/0030,Confirmation,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Goods Receipt Production Order,2026-06-10 11:25:04,LEARN-736,4900030172/2026,Material document,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000536,Complete Technically,2026-06-10 11:26:32,LEARN-736,1000536,Production order,LEARN-736,SS 2026,1000536,PRTR1736,Professional Touring Bike (black),25,DL00,yes,no
+1000537,Create Production Order,2025-11-26 12:17:00,LEARN-737,1000537,Production order,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Release Production Order,2025-11-26 12:22:14,LEARN-737,1000537,Production order,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Goods Issue for Production,2025-11-26 12:25:49,LEARN-737,4900030173/2025,Material document,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Confirm Operation 0010,2025-11-26 12:27:12,LEARN-737,1000537/0010,Confirmation,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Confirm Operation 0020,2025-11-26 12:33:08,LEARN-737,1000537/0020,Confirmation,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Confirm Operation 0030,2025-11-26 12:38:09,LEARN-737,1000537/0030,Confirmation,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Goods Receipt Production Order,2025-11-26 12:42:04,LEARN-737,4900030174/2025,Material document,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000537,Complete Technically,2025-11-26 12:48:40,LEARN-737,1000537,Production order,LEARN-737,WS 2025/26,1000537,ORMN1737,Men's Off Road Bike,10,DL00,yes,no
+1000538,Create Production Order,2026-06-15 08:21:00,LEARN-738,1000538,Production order,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Release Production Order,2026-06-15 08:25:15,LEARN-738,1000538,Production order,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Goods Issue for Production,2026-06-15 08:26:02,LEARN-738,4900030175/2026,Material document,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Confirm Operation 0010,2026-06-15 08:32:40,LEARN-738,1000538/0010,Confirmation,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Confirm Operation 0020,2026-06-15 08:39:16,LEARN-738,1000538/0020,Confirmation,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Confirm Operation 0030,2026-06-15 08:43:45,LEARN-738,1000538/0030,Confirmation,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Goods Receipt Production Order,2026-06-15 08:47:49,LEARN-738,4900030176/2026,Material document,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000538,Complete Technically,2026-06-15 08:49:39,LEARN-738,1000538,Production order,LEARN-738,SS 2026,1000538,DXTR1738,Deluxe Touring Bike (black),10,DL00,no,no
+1000539,Create Production Order,2025-11-10 14:15:00,LEARN-739,1000539,Production order,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Release Production Order,2025-11-10 14:17:18,LEARN-739,1000539,Production order,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Goods Issue for Production,2025-11-10 14:22:49,LEARN-739,4900030177/2025,Material document,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Confirm Operation 0010,2025-11-10 14:26:12,LEARN-739,1000539/0010,Confirmation,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Confirm Operation 0020,2025-11-10 14:30:30,LEARN-739,1000539/0020,Confirmation,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Confirm Operation 0030,2025-11-10 14:34:01,LEARN-739,1000539/0030,Confirmation,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Goods Receipt Production Order,2025-11-10 14:38:16,LEARN-739,4900030178/2025,Material document,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000539,Complete Technically,2025-11-10 14:41:44,LEARN-739,1000539,Production order,LEARN-739,WS 2025/26,1000539,PRTR1739,Professional Touring Bike (black),10,DL00,yes,no
+1000540,Create Production Order,2026-05-13 14:20:00,LEARN-740,1000540,Production order,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Release Production Order,2026-05-13 14:26:04,LEARN-740,1000540,Production order,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Goods Issue for Production,2026-05-13 14:31:27,LEARN-740,4900030179/2026,Material document,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Confirm Operation 0010,2026-05-13 14:36:42,LEARN-740,1000540/0010,Confirmation,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Confirm Operation 0020,2026-05-13 14:39:35,LEARN-740,1000540/0020,Confirmation,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Confirm Operation 0030,2026-05-13 14:45:16,LEARN-740,1000540/0030,Confirmation,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Goods Receipt Production Order,2026-05-13 14:49:03,LEARN-740,4900030180/2026,Material document,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000540,Complete Technically,2026-05-13 14:51:04,LEARN-740,1000540,Production order,LEARN-740,SS 2026,1000540,ORMN1740,Men's Off Road Bike,20,DL00,yes,no
+1000541,Create Production Order,2025-11-12 15:48:00,INSTRUCTOR,1000541,Production order,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Release Production Order,2025-11-12 15:54:45,INSTRUCTOR,1000541,Production order,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Goods Issue for Production,2025-11-12 16:00:31,INSTRUCTOR,4900030181/2025,Material document,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Confirm Operation 0010,2025-11-12 16:06:47,INSTRUCTOR,1000541/0010,Confirmation,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Confirm Operation 0020,2025-11-12 16:08:21,INSTRUCTOR,1000541/0020,Confirmation,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Confirm Operation 0030,2025-11-12 16:11:23,INSTRUCTOR,1000541/0030,Confirmation,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Goods Receipt Production Order,2025-11-12 16:14:39,INSTRUCTOR,4900030182/2025,Material document,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes
+1000541,Complete Technically,2025-11-12 16:17:22,INSTRUCTOR,1000541,Production order,INSTRUCTOR,WS 2025/26,1000541,DXTR1000,Deluxe Touring Bike (black),20,DL00,no,yes

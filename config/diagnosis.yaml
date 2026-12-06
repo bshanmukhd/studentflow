@@ -1,0 +1,361 @@
+# Diagnosis rules for the student view and the cohort page.
+# Edit this file and reload the page: rules are re-read when the file changes.
+#
+# Every rule:
+#   id         unique name
+#   name       {en, de} short title (issue picker on the Root Cause page; optional)
+#   type       missing | order | max_repetitions | max_duration | zscore | deviation   (see below)
+#   severity   high | medium | low      (high/medium make a complete case "complete with issues")
+#   message    {en, de} sentence: what happened, where, which SAP document
+#   fix        {en, de} how to fix it (optional)
+#   tcode      transaction code shown next to the fix (optional; defaults to the tcodes table below)
+#   process    only for datasets whose process is one of these (optional, e.g. [P2P])
+#   suppresses list of {class, activity} conformance deviations this rule explains better, so the
+#              generic `deviation` rules below do not report them a second time
+#
+# Activities are regular expressions (case-insensitive) matched against the dataset's activity names.
+# A rule whose activities do not occur in a dataset is skipped, so P2P rules never fire on MTO data.
+#
+# Placeholders in message / fix:
+#   {activity} {document_number} {document_type} {user} {date}   the event the issue is about
+#   {anchor_document}             document of the `when` / `anchor` event (e.g. the delivery)
+#   {other} {other_document}      the second activity of order / duration rules
+#   {duration} {cohort_median}    time values, formatted (e.g. "2 d 3 h", "6 min")
+#   {count} {limit}               occurrences and allowed number
+#   {after} {expected_after}      neighbouring steps (deviation rules)
+#   {tcode}                       the transaction code
+#   any named group of an `activity` pattern, e.g. (?P<op>\d+) -> {op}
+#
+# Rule types:
+#   missing          `activity` never happens although `when` happened (when is optional)
+#   order            `first` should happen before `then`; fires when `then` comes first
+#   max_repetitions  `activity` happens more than `max` times
+#   max_duration     time from `from` to `to` exceeds `max` (e.g. 24h, 90min, 3d)
+#   zscore           a measure (throughput | events | {between: {from, to}}) is more than `z` robust standard
+#                    deviations above the cohort (complete, non-instructor cases)
+#   deviation        turns a conformance deviation (needs a target model) into a sentence:
+#                    match: {class: missing|wrong_order|extra|reversal, detail: ..., activity: regex}
+#                      detail: skipped | not_reached (missing), repeated | not_in_model (extra), out_of_place (wrong_order)
+#                    anchor: activity whose document is {anchor_document}; may use the match's named groups
+#                    first_only: case     = one sentence per case (the first matching deviation)
+#                    first_only: activity = one sentence per activity
+#                    Each deviation is explained by the first rule that matches it.
+
+tcodes:
+  - { match: "purchase requisition", tcode: ME51N }
+  - { match: "^change rfq", tcode: ME42 }
+  - { match: "rfq|request for quotation", tcode: ME41 }
+  - { match: "maintain quotation", tcode: ME47 }
+  - { match: "reject quotation", tcode: ME47 }
+  - { match: "^change purchase order", tcode: ME22N }
+  - { match: "^create purchase order", tcode: ME21N }
+  - { match: "^reverse goods receipt", tcode: MIGO }
+  - { match: "goods receipt production order", tcode: MIGO }
+  - { match: "^post goods receipt", tcode: MIGO }
+  - { match: "^cancel invoice", tcode: MR8M }
+  - { match: "^enter invoice", tcode: MIRO }
+  - { match: "clear invoice|payment", tcode: F-53 }
+  - { match: "^create sales order", tcode: VA01 }
+  - { match: "mrp", tcode: MD02 }
+  - { match: "^create production order", tcode: CO01 }
+  - { match: "^release production order", tcode: CO02 }
+  - { match: "goods issue for production", tcode: MIGO }
+  - { match: "^confirm operation", tcode: CO11N }
+  - { match: "^create delivery", tcode: VL01N }
+  - { match: "^reverse goods issue", tcode: VL09 }
+  - { match: "^post goods issue", tcode: VL02N }
+  - { match: "billing", tcode: VF01 }
+
+rules:
+  # ------------------------------------------------------------------ purchasing (P2P and MTO)
+  - id: po_without_pr
+    name: { en: "PO without purchase requisition", de: "Bestellung ohne Bestellanforderung" }
+    type: missing
+    activity: "^create purchase requisition"
+    when: "^create purchase order"
+    severity: high
+    message:
+      en: "PO {anchor_document} was created without a purchase requisition."
+      de: "Bestellung {anchor_document} wurde ohne Bestellanforderung angelegt."
+    fix:
+      en: "Create the requisition and then the PO with reference to it."
+      de: "Erst die Bestellanforderung anlegen, dann die Bestellung mit Bezug darauf."
+    tcode: ME51N
+    suppresses:
+      - { class: missing, activity: "^create purchase requisition" }
+      - { class: wrong_order, activity: "^create purchase requisition" }
+
+  - id: invoice_before_gr
+    name: { en: "Invoice before goods receipt", de: "Rechnung vor Wareneingang" }
+    type: order
+    first: "^post goods receipt"
+    then: "^enter invoice"
+    severity: medium
+    message:
+      en: "Invoice {document_number} was posted {duration} before the goods receipt."
+      de: "Rechnung {document_number} wurde {duration} vor dem Wareneingang gebucht."
+    fix:
+      en: "Post the goods receipt first, then enter the invoice. Cancel a wrong invoice in MR8M."
+      de: "Erst den Wareneingang buchen, dann die Rechnung erfassen. Eine falsche Rechnung mit MR8M stornieren."
+    tcode: MIGO
+    suppresses:
+      - { class: wrong_order, activity: "^enter invoice" }
+      - { class: wrong_order, activity: "^post goods receipt$" }
+
+  - id: rfq_repeated
+    name: { en: "RFQ step repeated", de: "Anfrage wiederholt" }
+    type: max_repetitions
+    activity: "^create rfq"
+    max: 3
+    severity: medium
+    message:
+      en: "RFQ step repeated {count} times (case study expects {limit})."
+      de: "Anfrage {count}-mal angelegt (Fallstudie erwartet {limit})."
+    fix:
+      en: "Use one RFQ per vendor; delete surplus RFQs or set a deletion flag."
+      de: "Eine Anfrage pro Lieferant; überzählige Anfragen löschen oder Löschvormerkung setzen."
+    tcode: ME42
+    suppresses:
+      - { class: extra, activity: "^create rfq" }
+
+  - id: long_gap_po_gr
+    name: { en: "Long wait between PO and goods receipt", de: "Lange Wartezeit zwischen Bestellung und Wareneingang" }
+    type: max_duration
+    from: "^create purchase order"
+    to: "^post goods receipt"
+    max: 24h
+    severity: low
+    message:
+      en: "{duration} between PO {document_number} and the goods receipt; the cohort median is {cohort_median}."
+      de: "{duration} zwischen Bestellung {document_number} und Wareneingang; Median der Kohorte: {cohort_median}."
+
+  # ------------------------------------------------------------------ make-to-order
+  - id: goods_issue_missing
+    name: { en: "Goods issue missing", de: "Warenausgang fehlt" }
+    type: missing
+    activity: "^post goods issue"
+    when: "^create delivery"
+    severity: high
+    message:
+      en: "Goods issue for delivery {anchor_document} was never posted."
+      de: "Warenausgang zur Lieferung {anchor_document} wurde nie gebucht."
+    fix:
+      en: "Post the goods issue for the delivery."
+      de: "Warenausgang zur Lieferung buchen."
+    tcode: VL02N
+    suppresses:
+      - { class: missing, activity: "^post goods issue" }
+
+  - id: operation_not_confirmed
+    name: { en: "Operation not confirmed", de: "Vorgang nicht rückgemeldet" }
+    type: deviation
+    match: { class: missing, detail: skipped, activity: "^confirm operation (?P<op>\\d+) \\((?P<part>[^)]+)\\)" }
+    anchor: "^create production order \\({part}\\)"
+    severity: high
+    message:
+      en: "Operation {op} of production order {anchor_document} ({part}) is not confirmed."
+      de: "Vorgang {op} des Fertigungsauftrags {anchor_document} ({part}) ist nicht rückgemeldet."
+    fix:
+      en: "Confirm the operation."
+      de: "Vorgang rückmelden."
+    tcode: CO11N
+
+  # ------------------------------------------------------------------ order-to-cash
+  - id: no_quotation
+    name: { en: "Sales order without quotation", de: "Kundenauftrag ohne Angebot" }
+    type: missing
+    activity: "^create quotation"
+    when: "^create sales order"
+    severity: medium
+    message:
+      en: "Sales order {anchor_document} was created without a quotation."
+      de: "Kundenauftrag {anchor_document} wurde ohne Angebot angelegt."
+    fix:
+      en: "Create the quotation first, then the sales order with reference to it."
+      de: "Erst das Angebot anlegen, dann den Kundenauftrag mit Bezug darauf."
+    tcode: VA21
+    suppresses:
+      - { class: missing, activity: "^create quotation" }
+
+  - id: billing_before_gi
+    name: { en: "Billing before goods issue", de: "Faktura vor Warenausgang" }
+    type: order
+    first: "^post goods issue"
+    then: "^create billing document"
+    severity: high
+    message:
+      en: "Billing document {document_number} was created before the goods issue."
+      de: "Faktura {document_number} wurde vor dem Warenausgang angelegt."
+    fix:
+      en: "Post the goods issue for the delivery first, then bill it. Cancel the wrong billing document in VF11."
+      de: "Erst den Warenausgang zur Lieferung buchen, dann fakturieren. Falsche Faktura mit VF11 stornieren."
+    tcode: VL02N
+    suppresses:
+      - { class: wrong_order, activity: "^create billing document" }
+      - { class: wrong_order, activity: "^post goods issue" }
+
+  - id: payment_missing
+    name: { en: "Payment missing", de: "Zahlungseingang fehlt" }
+    type: missing
+    activity: "^post incoming payment"
+    when: "^create billing document"
+    severity: high
+    message:
+      en: "No incoming payment was posted for billing document {anchor_document}."
+      de: "Zur Faktura {anchor_document} wurde kein Zahlungseingang gebucht."
+    fix:
+      en: "Post the customer's incoming payment and clear the invoice."
+      de: "Zahlungseingang des Kunden buchen und die Rechnung ausgleichen."
+    tcode: F-28
+    suppresses:
+      - { class: missing, activity: "^post incoming payment" }
+
+  # ------------------------------------------------------------------ make-to-stock
+  - id: mts_gi_missing
+    name: { en: "No goods issue for production", de: "Kein Warenausgang zur Fertigung" }
+    type: missing
+    activity: "^goods issue for production"
+    when: "^(confirm (operation|production order)|goods receipt production order)"
+    severity: high
+    message:
+      en: "No components were issued to the order, although it was already confirmed or received ({anchor_document})."
+      de: "Es wurden keine Komponenten zum Auftrag entnommen, obwohl er schon rückgemeldet oder vereinnahmt wurde ({anchor_document})."
+    fix:
+      en: "Post the goods issue for the order's components (movement type 261)."
+      de: "Warenausgang der Komponenten zum Auftrag buchen (Bewegungsart 261)."
+    tcode: MIGO
+    suppresses:
+      - { class: missing, activity: "^goods issue for production" }
+
+  - id: mts_operation_not_confirmed
+    name: { en: "Operation not confirmed", de: "Vorgang nicht rückgemeldet" }
+    type: deviation
+    match: { class: missing, detail: skipped, activity: "^confirm operation (?P<op>\\d+)$" }
+    anchor: "^create production order$"
+    severity: high
+    message:
+      en: "Operation {op} of production order {anchor_document} is not confirmed."
+      de: "Vorgang {op} des Fertigungsauftrags {anchor_document} ist nicht rückgemeldet."
+    fix:
+      en: "Confirm the operation."
+      de: "Vorgang rückmelden."
+    tcode: CO11N
+
+  - id: gr_before_confirmation
+    name: { en: "Goods receipt before confirmation", de: "Wareneingang vor Rückmeldung" }
+    type: order
+    first: "^confirm (operation|production order)"
+    then: "^goods receipt production order"
+    severity: medium
+    message:
+      en: "Goods receipt {document_number} was posted before the order was confirmed."
+      de: "Wareneingang {document_number} wurde vor der Rückmeldung des Auftrags gebucht."
+    fix:
+      en: "Confirm the operations first, then post the goods receipt."
+      de: "Erst die Vorgänge rückmelden, dann den Wareneingang buchen."
+    tcode: CO11N
+    suppresses:
+      - { class: wrong_order, activity: "^goods receipt production order" }
+
+  - id: not_released_first
+    name: { en: "Goods issue before release", de: "Warenausgang vor Freigabe" }
+    type: order
+    first: "^release production order"
+    then: "^goods issue for production"
+    severity: high
+    message:
+      en: "Goods issue {document_number} was posted before the production order was released."
+      de: "Warenausgang {document_number} wurde vor der Freigabe des Fertigungsauftrags gebucht."
+    fix:
+      en: "Release the production order before issuing components."
+      de: "Fertigungsauftrag freigeben, bevor Komponenten entnommen werden."
+    tcode: CO02
+    suppresses:
+      - { class: wrong_order, activity: "^release production order" }
+      - { class: wrong_order, activity: "^goods issue for production" }
+
+  - id: long_gap_so_mrp
+    name: { en: "Long wait between sales order and MRP", de: "Lange Wartezeit zwischen Kundenauftrag und Disposition" }
+    type: max_duration
+    from: "^create sales order"
+    to: "mrp"
+    max: 24h
+    severity: low
+    message:
+      en: "{duration} between sales order {document_number} and the MRP run; the cohort median is {cohort_median}."
+      de: "{duration} zwischen Kundenauftrag {document_number} und Dispositionslauf; Median der Kohorte: {cohort_median}."
+
+  # ------------------------------------------------------------------ any process
+  - id: throughput_outlier
+    name: { en: "Unusually slow case", de: "Ungewöhnlich langsamer Fall" }
+    type: zscore
+    measure: throughput
+    z: 3
+    severity: low
+    message:
+      en: "The whole case took {duration}; the cohort median is {cohort_median}."
+      de: "Der ganze Fall dauerte {duration}; Median der Kohorte: {cohort_median}."
+
+  # generic sentences for conformance deviations (need a target model); first matching rule wins
+  - id: stopped
+    name: { en: "Stopped before the end", de: "Vor dem Ende abgebrochen" }
+    type: deviation
+    match: { class: missing, detail: not_reached }
+    first_only: case
+    severity: high
+    message:
+      en: "The case stopped after “{after}”: “{activity}” was never done."
+      de: "Der Fall endet nach „{after}“: „{activity}“ wurde nie ausgeführt."
+    fix:
+      en: "Continue with this step."
+      de: "Mit diesem Schritt weitermachen."
+
+  - id: step_skipped
+    name: { en: "Step skipped", de: "Schritt ausgelassen" }
+    type: deviation
+    match: { class: missing, detail: skipped }
+    severity: high
+    message:
+      en: "“{activity}” was skipped (expected after “{expected_after}”)."
+      de: "„{activity}“ wurde übersprungen (erwartet nach „{expected_after}“)."
+    fix:
+      en: "Do the step; later steps may have to be redone."
+      de: "Schritt nachholen; spätere Schritte müssen evtl. wiederholt werden."
+
+  - id: wrong_order
+    name: { en: "Step in the wrong order", de: "Schritt in falscher Reihenfolge" }
+    type: deviation
+    match: { class: wrong_order }
+    severity: medium
+    message:
+      en: "“{activity}” {document_number} came after “{after}”, but the case study expects it after “{expected_after}”."
+      de: "„{activity}“ {document_number} kam nach „{after}“, die Fallstudie erwartet es nach „{expected_after}“."
+
+  - id: step_repeated
+    name: { en: "Step repeated too often", de: "Schritt zu oft wiederholt" }
+    type: deviation
+    match: { class: extra, detail: repeated }
+    first_only: activity
+    severity: low
+    message:
+      en: "“{activity}” was done {count} times (case study expects {limit})."
+      de: "„{activity}“ wurde {count}-mal ausgeführt (Fallstudie erwartet {limit})."
+
+  - id: extra_step
+    name: { en: "Step not in the target model", de: "Schritt nicht im Soll-Modell" }
+    type: deviation
+    match: { class: extra, detail: not_in_model }
+    first_only: activity
+    severity: low
+    message:
+      en: "“{activity}” is not part of the case study ({count}×)."
+      de: "„{activity}“ gehört nicht zur Fallstudie ({count}×)."
+
+  - id: reversal
+    name: { en: "Reversal or cancellation", de: "Storno oder Umkehrung" }
+    type: deviation
+    match: { class: reversal }
+    severity: low
+    message:
+      en: "“{activity}” {document_number} on {date}: check that the step was redone correctly."
+      de: "„{activity}“ {document_number} am {date}: prüfen, ob der Schritt korrekt wiederholt wurde."

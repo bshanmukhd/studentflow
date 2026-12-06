@@ -1,0 +1,247 @@
+# Knowledge base: GBI MM case study (procure-to-pay, client 204).
+# Source: Intro_S4HANA_Using_Global_Bike_Case_Study_MM_GUI_en_v4.2 (step numbers in `source`).
+# The case study gives SAP menu paths, not transaction codes; the codes here are the SAP standard codes for those
+# menu paths, as in config/diagnosis.yaml. Field names, buttons and values come from the case study only; SAP labels
+# stay in English in the German texts. ### in the case study is your number ({user_no}).
+exercise:
+  id: gbi_mm_p2p
+  name: {en: "GBI MM Case Study (Procure-to-Pay)", de: "GBI MM-Fallstudie (Beschaffung)"}
+  process: P2P
+  id_prefix: "LEARN-"
+  id_digits: 3
+  source: "Intro S/4HANA Using Global Bike, Case Study MM (GUI) v4.2"
+
+entries:
+  - id: create_pr
+    activity: "^create purchase requisition"
+    rules: [po_without_pr]
+    tcode: ME51N
+    tcode_name: {en: "Create Purchase Requisition", de: "Bestellanforderung anlegen"}
+    source: "MM step 5"
+    order_hint: {en: "The requisition comes first: the RFQs reference it, and the purchase order references the RFQ.", de: "Die Bestellanforderung kommt zuerst: die Anfragen beziehen sich darauf, die Bestellung auf die Anfrage."}
+    steps:
+      en:
+        - "Open ME51N (Logistics ► Materials Management ► Purchasing ► Purchase Requisition ► Create)."
+        - "Expand the header and type the header note from the case study."
+        - "Expand Item Overview. Enter material {material}, quantity 200, delivery date three months from today, plant MI00, Stor. loc. TG00 and PGr. N00. Press Enter."
+        - "Save. The system creates the requisition number."
+      de:
+        - "Öffne ME51N (Logistics ► Materials Management ► Purchasing ► Purchase Requisition ► Create)."
+        - "Klappe den Kopf auf und gib die Kopfnotiz aus der Fallstudie ein."
+        - "Klappe Item Overview auf. Gib Material {material}, Menge 200, Lieferdatum in drei Monaten, Werk MI00, Stor. loc. TG00 und PGr. N00 ein. Enter."
+        - "Sichern. Das System vergibt die Nummer der Bestellanforderung."
+    enter:
+      - {field: {en: "Material / Quantity", de: "Material / Menge"}, value: "{material} / 200"}
+      - {field: {en: "Delivery Date", de: "Lieferdatum"}, value: "three months from today"}
+      - {field: {en: "Plant / Stor. loc. / PGr.", de: "Werk / Stor. loc. / PGr."}, value: "MI00 / TG00 / N00"}
+    then: {en: "Press Enter, then Save.", de: "Enter drücken, dann sichern."}
+    check: {en: "The Stock/Requirements List for {material}, plant MI00, shows the requisition about three months from today.", de: "Die Bedarfs-/Bestandsliste für {material}, Werk MI00, zeigt die Bestellanforderung in etwa drei Monaten."}
+    keywords: [purchase requisition, requisition, bestellanforderung, banf, me51n, header note, kopfnotiz]
+
+  - id: create_rfq
+    activity: "^create rfq"
+    rules: [rfq_repeated]
+    tcode: ME41
+    tcode_name: {en: "Create Request for Quotation", de: "Anfrage anlegen"}
+    source: "MM step 7"
+    prerequisites: {en: "Your purchase requisition {pr} exists.", de: "Deine Bestellanforderung {pr} ist angelegt."}
+    steps:
+      en:
+        - "Open ME41 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Request for Quotation ► Create)."
+        - "Enter RFQ Type AN, today as RFQ Date and the first day of next month as Quotation Deadline. Enter Purch. Organization US00, Purchasing Group N00 and, under Default Data for Items, Plant MI00."
+        - "Choose the reference to your purchase requisition {pr}; enter SLoc TG00 and adopt all items."
+        - "In the item overview, enter RFQ1{user_no} as Coll. No."
+        - "Open the vendor address and find Mid-West Supply with the F4 help (Search term {user_no}, City Lincoln). Save; answer a warning with Yes."
+        - "Repeat the last step for Dallas Bike Basics and Spy Gear (F4: Search term {user_no}, country US)."
+      de:
+        - "Öffne ME41 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Request for Quotation ► Create)."
+        - "Gib RFQ Type AN ein, heute als RFQ Date und den Ersten des nächsten Monats als Quotation Deadline. Purch. Organization US00, Purchasing Group N00 und unter Default Data for Items Plant MI00."
+        - "Wähle den Bezug auf deine Bestellanforderung {pr}; gib SLoc TG00 ein und übernimm alle Positionen."
+        - "Gib in der Positionsübersicht RFQ1{user_no} als Coll. No. ein."
+        - "Öffne die Lieferantenadresse und suche Mid-West Supply mit der F4-Hilfe (Search term {user_no}, City Lincoln). Sichern; eine Warnung mit Yes bestätigen."
+        - "Wiederhole den letzten Schritt für Dallas Bike Basics und Spy Gear (F4: Search term {user_no}, Land US)."
+    enter:
+      - {field: {en: "RFQ Type / Quotation Deadline", de: "RFQ Type / Quotation Deadline"}, value: "AN / first day of next month"}
+      - {field: {en: "Purch. Organization / Purchasing Group / Plant", de: "Purch. Organization / Purchasing Group / Plant"}, value: "US00 / N00 / MI00"}
+      - {field: {en: "Coll. No.", de: "Coll. No."}, value: "RFQ1{user_no}"}
+    then: {en: "Choose the vendor and Save; repeat for the other two vendors.", de: "Lieferanten wählen und sichern; für die beiden anderen Lieferanten wiederholen."}
+    check: {en: "You have exactly three RFQs with collective number RFQ1{user_no}: Mid-West Supply, Dallas Bike Basics and Spy Gear.", de: "Du hast genau drei Anfragen mit der Sammelnummer RFQ1{user_no}: Mid-West Supply, Dallas Bike Basics und Spy Gear."}
+    common_mistakes:
+      - {en: "One RFQ per vendor: the case study expects three, one each for Mid-West Supply, Dallas Bike Basics and Spy Gear.", de: "Eine Anfrage pro Lieferant: die Fallstudie erwartet drei, je eine für Mid-West Supply, Dallas Bike Basics und Spy Gear."}
+    keywords: [rfq, request for quotation, anfrage, me41, collective number, sammelnummer, coll no, vendor, lieferant]
+
+  - id: maintain_quotation
+    activity: "^maintain quotation"
+    tcode: ME47
+    tcode_name: {en: "Maintain Quotation", de: "Angebot pflegen"}
+    source: "MM step 8"
+    prerequisites: {en: "Your three RFQs exist.", de: "Deine drei Anfragen sind angelegt."}
+    steps:
+      en:
+        - "Open ME47 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Quotation ► Maintain)."
+        - "Find the RFQ of Mid-West Supply with F4: tab Purchasing Documents per Supplier, vendor via F4 (Search term {user_no}, Country US). Double-click the RFQ, then Enter."
+        - "Enter the net price 32.00 USD. Open the conditions and set Valid to three months from today. Go back and save."
+        - "Repeat for the other RFQs: Dallas Bike Basics 36.50 USD, Spy Gear 35.00 USD."
+      de:
+        - "Öffne ME47 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Quotation ► Maintain)."
+        - "Suche die Anfrage von Mid-West Supply mit F4: Registerkarte Purchasing Documents per Supplier, Lieferant per F4 (Search term {user_no}, Country US). Anfrage doppelklicken, dann Enter."
+        - "Gib den Nettopreis 32.00 USD ein. Öffne die Konditionen und setze Valid to auf heute in drei Monaten. Zurück und sichern."
+        - "Wiederhole das für die anderen Anfragen: Dallas Bike Basics 36.50 USD, Spy Gear 35.00 USD."
+    enter:
+      - {field: {en: "RFQ", de: "RFQ (Anfrage)"}, value: "{rfq}"}
+      - {field: {en: "Net price", de: "Nettopreis"}, value: "Mid-West Supply 32.00 · Dallas Bike Basics 36.50 · Spy Gear 35.00 USD"}
+    then: {en: "Set Valid to in the conditions, then Save each quotation.", de: "In den Konditionen Valid to setzen, dann jedes Angebot sichern."}
+    check: {en: "All three quotations were saved with a success message.", de: "Alle drei Angebote wurden mit Erfolgsmeldung gesichert."}
+    keywords: [quotation, angebot, maintain quotation, angebot pflegen, me47, net price, nettopreis, price, preis]
+
+  - id: price_comparison
+    activity: "^reject quotation"
+    tcode: ME49
+    tcode_name: {en: "Price Comparison (reject quotations)", de: "Preisspiegel (Angebote ablehnen)"}
+    source: "MM step 9"
+    prerequisites: {en: "All three quotations are maintained.", de: "Alle drei Angebote sind gepflegt."}
+    order_hint: {en: "Reject the two dearer quotations before you create the purchase order.", de: "Lehne die beiden teureren Angebote ab, bevor du die Bestellung anlegst."}
+    steps:
+      en:
+        - "Open ME49 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Quotation ► Price Comparison)."
+        - "Enter Purchasing Organization US00 and Collective RFQ RFQ1{user_no}. Select Mean Value Quotation and Determine Effective Price. Execute."
+        - "Double-click the quotation with 36.50 USD, select Rej. Ind. and save; acknowledge the warning with Yes."
+        - "Do the same for the quotation with 35.00 USD."
+      de:
+        - "Öffne ME49 (Logistics ► Materials Management ► Purchasing ► RFQ/Quotation ► Quotation ► Price Comparison)."
+        - "Gib Purchasing Organization US00 und Collective RFQ RFQ1{user_no} ein. Wähle Mean Value Quotation und Determine Effective Price. Ausführen."
+        - "Doppelklicke auf das Angebot mit 36.50 USD, setze Rej. Ind. und sichere; die Warnung mit Yes bestätigen."
+        - "Dasselbe für das Angebot mit 35.00 USD."
+    enter:
+      - {field: {en: "Purchasing Organization / Collective RFQ", de: "Purchasing Organization / Collective RFQ"}, value: "US00 / RFQ1{user_no}"}
+    then: {en: "Execute, then set Rej. Ind. in the two dearer quotations and save.", de: "Ausführen, dann in den beiden teureren Angeboten Rej. Ind. setzen und sichern."}
+    check: {en: "The comparison ranks Mid-West Supply (32.00 USD) first; the other two are rejected.", de: "Der Preisspiegel zeigt Mid-West Supply (32.00 USD) zuerst; die anderen beiden sind abgelehnt."}
+    keywords: [price comparison, preisspiegel, reject, ablehnen, rejection, absage, rej ind, me49, cheapest, günstigste, evaluate quotations]
+
+  - id: create_po
+    activity: "^create purchase order"
+    tcode: ME21N
+    tcode_name: {en: "Create Purchase Order", de: "Bestellung anlegen"}
+    source: "MM step 10"
+    prerequisites: {en: "The two dearer quotations are rejected.", de: "Die beiden teureren Angebote sind abgelehnt."}
+    steps:
+      en:
+        - "Open ME21N (Logistics ► Materials Management ► Purchasing ► Purchase Order ► Create ► Vendor/Supplying Plant Known)."
+        - "In the document overview, choose the selection variant Requests for quotations and search with your material {material}."
+        - "Select the RFQ of Mid-West Supply and adopt it."
+        - "Check: material {material}, quantity 200, delivery date in three months, net price 32.00 USD."
+        - "Item Detail, tab Delivery Schedule: split the schedule line into 100 and 100 (second date one week later, same Purchase Req. and Requisn Item)."
+        - "Tab Material Data: select InfoUpdate. Save and note the purchase order number."
+      de:
+        - "Öffne ME21N (Logistics ► Materials Management ► Purchasing ► Purchase Order ► Create ► Vendor/Supplying Plant Known)."
+        - "Wähle in der Belegübersicht die Selektionsvariante Requests for quotations und suche mit deinem Material {material}."
+        - "Markiere die Anfrage von Mid-West Supply und übernimm sie."
+        - "Prüfe: Material {material}, Menge 200, Lieferdatum in drei Monaten, Nettopreis 32.00 USD."
+        - "Item Detail, Registerkarte Delivery Schedule: Einteilung in 100 und 100 aufteilen (zweites Datum eine Woche später, gleiche Purchase Req. und Requisn Item)."
+        - "Registerkarte Material Data: InfoUpdate setzen. Sichern und Bestellnummer notieren."
+    enter:
+      - {field: {en: "Selection variant", de: "Selektionsvariante"}, value: "Requests for quotations"}
+      - {field: {en: "Material", de: "Material"}, value: "{material}"}
+      - {field: {en: "Delivery Schedule", de: "Delivery Schedule"}, value: "100 + 100 (one week apart)"}
+    then: {en: "Adopt the Mid-West Supply quotation, split the schedule line, set InfoUpdate, Save.", de: "Angebot von Mid-West Supply übernehmen, Einteilung aufteilen, InfoUpdate setzen, sichern."}
+    check: {en: "Display the PO ({po}): the Purchase Order History tab lists everything posted against it.", de: "Bestellung ({po}) anzeigen: die Registerkarte Purchase Order History listet alles, was dazu gebucht wurde."}
+    common_mistakes:
+      - {en: "Adopting a rejected quotation gives the message that the quotation item is already rejected: adopt the Mid-West Supply quotation.", de: "Wer ein abgelehntes Angebot übernimmt, bekommt die Meldung, dass die Angebotsposition schon abgelehnt ist: das Angebot von Mid-West Supply übernehmen."}
+    keywords: [purchase order, bestellung, me21n, create po, bestellung anlegen, adopt, übernehmen, schedule line, einteilung, infoupdate]
+
+  - id: post_gr
+    activity: "^post goods receipt"
+    rules: [invoice_before_gr, long_gap_po_gr]
+    tcode: MIGO
+    tcode_name: {en: "Goods Receipt for Purchase Order", de: "Wareneingang zur Bestellung"}
+    source: "MM steps 12 and 16"
+    prerequisites: {en: "Your purchase order {po} exists.", de: "Deine Bestellung {po} ist angelegt."}
+    order_hint: {en: "Post the goods receipt before you enter the invoice.", de: "Buche den Wareneingang, bevor du die Rechnung erfasst."}
+    steps:
+      en:
+        - "Open MIGO (Logistics ► Materials Management ► Inventory Management ► Goods Movement ► GR for Purchase Order)."
+        - "Make sure Goods Receipt and Purchase Order are selected. Enter your PO number {po} and press Enter."
+        - "You see two lines of 100 each. Work on the first line only (if there is one line of 200, change it to 100)."
+        - "Check OK. SLoc Trading Goods is already entered."
+        - "Post the goods receipt."
+        - "Later (step 16), post the remaining 100 pieces the same way."
+      de:
+        - "Öffne MIGO (Logistics ► Materials Management ► Inventory Management ► Goods Movement ► GR for Purchase Order)."
+        - "Achte darauf, dass Goods Receipt und Purchase Order gewählt sind. Gib deine Bestellnummer {po} ein und drücke Enter."
+        - "Du siehst zwei Zeilen zu je 100. Bearbeite nur die erste (bei einer Zeile mit 200 auf 100 ändern)."
+        - "Setze OK. SLoc Trading Goods ist schon eingetragen."
+        - "Buche den Wareneingang."
+        - "Später (Schritt 16) buchst du die restlichen 100 Stück genauso."
+    enter:
+      - {field: {en: "Goods Receipt / Purchase Order", de: "Goods Receipt / Purchase Order"}, value: "{po}"}
+      - {field: {en: "Quantity", de: "Menge"}, value: "100"}
+      - {field: {en: "OK", de: "OK"}, value: "✓"}
+    then: {en: "Post.", de: "Buchen."}
+    check: {en: "Display the PO {po}: the Purchase Order History tab shows your WE (goods receipt) document.", de: "Bestellung {po} anzeigen: die Registerkarte Purchase Order History zeigt deinen WE-Beleg (Wareneingang)."}
+    keywords: [goods receipt, wareneingang, migo, gr, receive, erhalten, item ok, trading goods]
+
+  - id: enter_invoice
+    activity: "^enter invoice"
+    tcode: MIRO
+    tcode_name: {en: "Enter Invoice", de: "Eingangsrechnung erfassen"}
+    source: "MM steps 14 and 17"
+    prerequisites: {en: "The goods receipt for PO {po} is posted.", de: "Der Wareneingang zur Bestellung {po} ist gebucht."}
+    order_hint: {en: "Enter the invoice only after the goods receipt.", de: "Erfasse die Rechnung erst nach dem Wareneingang."}
+    steps:
+      en:
+        - "Open MIRO (Logistics ► Materials Management ► Logistics Invoice Verification ► Document Entry ► Enter Invoice). If asked, enter company code US00."
+        - "Enter today as Invoice date, the amount from the invoice (case study: 3,200.00 USD), tax code XI and the text INVOICE 00504-{user_no}. Press Enter."
+        - "On the tab PO Reference, enter your PO number {po} and press Enter."
+        - "Check Booking OK in your line item and use the simulate button to check the postings."
+        - "Post the invoice."
+      de:
+        - "Öffne MIRO (Logistics ► Materials Management ► Logistics Invoice Verification ► Document Entry ► Enter Invoice). Falls gefragt, Buchungskreis US00 eingeben."
+        - "Gib heute als Invoice date ein, den Betrag aus der Rechnung (Fallstudie: 3,200.00 USD), Steuerkennzeichen XI und den Text INVOICE 00504-{user_no}. Enter."
+        - "Gib auf der Registerkarte PO Reference deine Bestellnummer {po} ein und drücke Enter."
+        - "Setze Booking OK in deiner Position und prüfe die Buchungen mit der Simulations-Schaltfläche."
+        - "Buche die Rechnung."
+    enter:
+      - {field: {en: "Invoice date / Amount / Tax code", de: "Invoice date / Betrag / Steuerkennzeichen"}, value: "today / 3,200.00 USD / XI"}
+      - {field: {en: "Text", de: "Text"}, value: "INVOICE 00504-{user_no}"}
+      - {field: {en: "PO Reference", de: "PO Reference"}, value: "{po}"}
+    then: {en: "Check Booking OK, simulate, then Post.", de: "Booking OK setzen, simulieren, dann buchen."}
+    check: {en: "Display the PO {po}: the Purchase Order History tab shows your RE-L (invoice receipt) document.", de: "Bestellung {po} anzeigen: die Registerkarte Purchase Order History zeigt deinen RE-L-Beleg (Rechnungseingang)."}
+    keywords: [invoice, rechnung, eingangsrechnung, miro, invoice receipt, rechnungseingang, booking ok, tax code, steuerkennzeichen]
+
+  - id: post_payment
+    activity: "clear invoice|payment"
+    tcode: F-53
+    tcode_name: {en: "Post Outgoing Payment", de: "Zahlungsausgang buchen"}
+    source: "MM steps 18 and 19"
+    prerequisites: {en: "Your invoices are posted.", de: "Deine Rechnungen sind gebucht."}
+    steps:
+      en:
+        - "Open F-53 (Accounting ► Financial Accounting ► Accounts Payable ► Document Entry ► Outgoing Payment ► Post)."
+        - "Enter today as Document Date."
+        - "Under Bank data, enter Account 1810000, the amount you pay (case study: 6,400.00) and the text INVOICES 00504-{user_no} & 00515-{user_no}."
+        - "Under Open items selection, enter your vendor in the Account field (F4: City Lincoln, Search term {user_no})."
+        - "Process the open items. The selected invoices have a red frame; the total must be fully assigned."
+        - "Post the payment."
+      de:
+        - "Öffne F-53 (Accounting ► Financial Accounting ► Accounts Payable ► Document Entry ► Outgoing Payment ► Post)."
+        - "Gib heute als Document Date ein."
+        - "Unter Bank data: Account 1810000, den zu zahlenden Betrag (Fallstudie: 6,400.00) und den Text INVOICES 00504-{user_no} & 00515-{user_no}."
+        - "Unter Open items selection deinen Lieferanten im Feld Account eingeben (F4: City Lincoln, Search term {user_no})."
+        - "Offene Posten bearbeiten. Die gewählten Rechnungen sind rot umrahmt; der Gesamtbetrag muss vollständig zugeordnet sein."
+        - "Zahlung buchen."
+    enter:
+      - {field: {en: "Bank data: Account / Amount", de: "Bank data: Account / Betrag"}, value: "1810000 / sum of your invoices"}
+      - {field: {en: "Open items: Account", de: "Open items: Account"}, value: "your vendor (Search term {user_no}, City Lincoln)"}
+    then: {en: "Process open items; when the amount is fully assigned, Post.", de: "Offene Posten bearbeiten; wenn der Betrag vollständig zugeordnet ist, buchen."}
+    check: {en: "Accounts Payable ► Account ► Display Balances for your vendor (company code US00, current year): the invoices are cleared, nothing is open.", de: "Accounts Payable ► Account ► Display Balances für deinen Lieferanten (Buchungskreis US00, aktuelles Jahr): die Rechnungen sind ausgeglichen, nichts ist offen."}
+    common_mistakes:
+      - {en: "The total amount is not fully assigned: the amount must equal the sum of the selected invoices.", de: "Der Betrag ist nicht vollständig zugeordnet: er muss der Summe der gewählten Rechnungen entsprechen."}
+    keywords: [payment, zahlung, zahlungsausgang, outgoing payment, pay vendor, lieferant bezahlen, f-53, f53, clear, ausgleichen, open items, offene posten]
+
+errors:
+  - id: quotation_rejected
+    tcode: ME21N
+    match: ["already rejected", "bereits abgelehnt", "schon abgelehnt"]
+    message: {en: "Quotation item ... already rejected", de: "Angebotsposition ... bereits abgelehnt"}
+    cause: {en: "You tried to adopt a quotation that you rejected in the price comparison.", de: "Du wolltest ein Angebot übernehmen, das du im Preisspiegel abgelehnt hast."}
+    fix: {en: "Adopt the quotation of Mid-West Supply (the cheapest, 32.00 USD) instead.", de: "Übernimm stattdessen das Angebot von Mid-West Supply (das günstigste, 32.00 USD)."}
