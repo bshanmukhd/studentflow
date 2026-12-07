@@ -21,9 +21,8 @@ from typing import Any
 import pandas as pd
 
 from . import conformance, diagnosis, feedback, filters
-from .db import cursor
+from .db import cs, cursor, ev
 from .model import norm
-from .store import cs, ev
 
 STATE_ORDER = ("missing", "not_reached", "wrong_order", "reversed", "repeated", "done")
 _STOP = {"post", "create", "enter", "run", "the", "of", "for", "and", "document", "order"}

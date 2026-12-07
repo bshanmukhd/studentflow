@@ -81,3 +81,13 @@ def cursor() -> Iterator[duckdb.DuckDBPyConnection]:
 def quote(ident: str) -> str:
     """Quote an identifier for DuckDB."""
     return '"' + ident.replace('"', '""') + '"'
+
+
+def ev(ds_id: str) -> str:
+    """The event table of a dataset."""
+    return quote(f"ev_{ds_id}")
+
+
+def cs(ds_id: str) -> str:
+    """The case table of a dataset."""
+    return quote(f"case_{ds_id}")

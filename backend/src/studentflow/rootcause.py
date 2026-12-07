@@ -25,8 +25,7 @@ from scipy.stats import chi2_contingency, fisher_exact
 
 from . import diagnosis, filters, kpi, pipeline
 from .conditions import ConditionError, compile_cond
-from .db import cursor
-from .store import cs, ev
+from .db import cs, cursor, ev
 
 MIN_N = 3
 SKIP_COLS = {"case_id", "start_ts", "end_ts", "n_events", "n_activities", "variant", "last_activity", "duration_s", "variant_id", "sf_instructor"}

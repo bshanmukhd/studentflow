@@ -19,8 +19,7 @@ import pandas as pd
 import yaml
 
 from . import config, conformance, filters
-from .db import cursor
-from .store import cs, ev
+from .db import cs, cursor, ev
 
 SEVERITIES = ("high", "medium", "low")
 

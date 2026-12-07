@@ -10,8 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .db import quote
-from .store import ev
+from .db import ev, quote
 
 
 class ConditionError(ValueError):

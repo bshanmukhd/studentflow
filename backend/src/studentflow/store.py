@@ -9,7 +9,7 @@ from typing import Any
 
 import pandas as pd
 
-from .db import cursor, quote
+from .db import cs, cursor, ev, quote
 
 STUDENT_PATTERNS = re.compile(r"^(LEARN|BPRO|GBI|UCC)-\d+$", re.I)
 
@@ -18,14 +18,6 @@ DEFAULT_INSTRUCTORS = ["INSTRUCTOR"]
 
 class NotFound(KeyError):
     pass
-
-
-def ev(ds_id: str) -> str:
-    return quote(f"ev_{ds_id}")
-
-
-def cs(ds_id: str) -> str:
-    return quote(f"case_{ds_id}")
 
 
 def semester_of(ts: pd.Timestamp) -> str | None:

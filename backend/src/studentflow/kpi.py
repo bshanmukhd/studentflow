@@ -13,9 +13,8 @@ import yaml
 
 from . import config, conformance, filters
 from .conditions import ConditionError, compile_cond, compile_measure
-from .db import cursor, quote
+from .db import cs, cursor, ev, quote
 from .queries import _json, semester_key
-from .store import cs, ev
 
 AGG = {
     "median": "median({x})",

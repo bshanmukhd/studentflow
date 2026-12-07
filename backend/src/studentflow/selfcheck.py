@@ -21,8 +21,7 @@ from typing import Any, Protocol
 import yaml
 
 from . import config, diagnosis, helpbot, kb, store, students
-from .db import cursor
-from .store import cs
+from .db import cs, cursor
 
 log = logging.getLogger("studentflow.selfcheck")
 

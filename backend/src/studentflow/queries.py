@@ -6,8 +6,7 @@ import math
 from typing import Any
 
 from . import filters
-from .db import cursor, quote
-from .store import cs, ev
+from .db import cs, cursor, ev, quote
 
 CASE_BASE_COLS = ["case_id", "sf_student", "sf_semester", "start_ts", "end_ts", "duration_s", "n_events", "variant_id", "last_activity"]
 

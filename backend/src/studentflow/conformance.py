@@ -21,8 +21,7 @@ from typing import Any
 import pandas as pd
 
 from . import model as M
-from .db import cursor, quote
-from .store import cs, ev
+from .db import cs, cursor, ev, quote
 
 CLASSES = ("missing", "wrong_order", "extra", "reversal")
 DEFAULT_REVERSAL = r"revers|cancel|storno|stornier"

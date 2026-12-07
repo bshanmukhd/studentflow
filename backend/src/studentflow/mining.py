@@ -9,9 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 from . import filters
-from .db import cursor
+from .db import cs, cursor, ev
 from .queries import _rows
-from .store import cs, ev
 
 START, END = "__start__", "__end__"
 
