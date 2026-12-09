@@ -16,6 +16,7 @@ from a throwaway server that only ever holds sample data.
 
 ```bash
 make start      # one command: installs, builds the frontend, serves everything on http://127.0.0.1:8000
+make share      # the same, but reachable from other devices on the same network (prints the link; no login)
 ```
 
 Or with Docker (port bound to localhost only; data in `./data`; the Docker setup has not been tested yet):

@@ -1,7 +1,7 @@
 # StudentFlow – one-command local setup. Nothing leaves this machine.
 export PATH := $(HOME)/.local/node/current/bin:$(HOME)/.local/bin:$(PATH)
 
-.PHONY: dev install api web build start test test-api test-web samples backup clean
+.PHONY: dev install api web build start share test test-api test-web samples backup clean
 
 dev: install            ## API on :8000 + Vite on :5173 (hot reload)
 	./scripts/dev.sh
@@ -21,6 +21,10 @@ build:                  ## production build of the frontend (served by the API)
 
 start: install build    ## single process on http://127.0.0.1:8000
 	cd backend && uv run studentflow
+
+share: install build    ## like start, but reachable from other devices on the same network (no login!)
+	@echo "Open on other devices: http://$$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || hostname -I | cut -d' ' -f1):$${SF_PORT:-8000}"
+	cd backend && SF_HOST=0.0.0.0 uv run studentflow
 
 test: test-api          ## run all tests
 test-api:
