@@ -42,6 +42,12 @@ def test_where_lines_are_at_most_72_and_never_split_a_literal():
     assert " ".join(lines) == "( MATNR LIKE 'CHLK1%' ) AND ( OBJECTCLAS = 'EINKBELEG' ) AND ( NAME = 'A B C D' )"
 
 
+def test_where_lines_put_blanks_around_parentheses():
+    # ABAP rejects "(MATNR" with OPTION_NOT_VALID
+    lines = where_lines(["SPRAS = 'E' AND (MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%')", "X IN ('(a)', 'b')"])
+    assert " ".join(lines) == "( SPRAS = 'E' AND ( MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%' ) ) AND ( X IN ( '(a)' , 'b' ) )"
+
+
 def test_long_in_lists_split_into_calls_and_short_lines():
     pos = [f"45000{i:05d}" for i in range(400)]
     conds = in_conditions("EBELN", pos)

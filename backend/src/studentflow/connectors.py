@@ -80,8 +80,9 @@ def in_conditions(field: str, values: list[Any], per_call: int = 100) -> list[st
 
 
 def _tokens(s: str) -> list[str]:
-    """Split a condition at spaces outside quotes (a line break inside a literal would change it)."""
-    return [m.group(0) for m in re.finditer(r"'(?:[^']|'')*'|[^\s']+", s)]
+    """Split a condition at spaces outside quotes (a line break inside a literal would change it). Parentheses are
+    tokens of their own: ABAP needs a blank after `(` and before `)`."""
+    return [m.group(0) for m in re.finditer(r"'(?:[^']|'')*'|[()]|[^\s'()]+", s)]
 
 
 def where_lines(conditions: list[str], limit: int = LINE_LIMIT) -> list[str]:
