@@ -9,3 +9,4 @@ test-results/
 playwright-report/
 backups/
 .env
+dev_rfc.log

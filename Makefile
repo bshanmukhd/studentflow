@@ -7,7 +7,7 @@ dev: install            ## API on :8000 + Vite on :5173 (hot reload)
 	./scripts/dev.sh
 
 install:                ## install Python + Node dependencies
-	cd backend && uv sync -q
+	cd backend && uv sync -q --inexact   # keeps the optional PyRFC install
 	cd frontend && npm install --silent
 
 api:

@@ -52,17 +52,24 @@ SE16N exports. The SAP connections page then shows a notice.
    |---|---|
    | Windows | `SAPNWRFC_HOME=C:\nwrfcsdk`, and add `C:\nwrfcsdk\lib` to `PATH` |
    | Linux | `SAPNWRFC_HOME=/usr/local/sap/nwrfcsdk`. Also create `/etc/ld.so.conf.d/nwrfcsdk.conf` containing `/usr/local/sap/nwrfcsdk/lib`, then run `sudo ldconfig` |
-   | macOS | `export SAPNWRFC_HOME=~/sap/nwrfcsdk` and `export DYLD_LIBRARY_PATH=$SAPNWRFC_HOME/lib`. If macOS blocks the libraries, run `xattr -dr com.apple.quarantine ~/sap/nwrfcsdk` |
+   | macOS | none; after step 4, link PyRFC to the SDK folder (below) |
 
 4. **Install PyRFC** into the backend environment:
 
    ```bash
-   cd backend && uv pip install pyrfc
+   cd backend && uv pip install pyrfc==3.3.1
+   ```
+
+   On macOS, then tell PyRFC where the SDK is (`DYLD_LIBRARY_PATH` does not reach programs started by `make`):
+
+   ```bash
+   SO=$(ls .venv/lib/python3.12/site-packages/pyrfc/_cyrfc*.so)
+   install_name_tool -add_rpath ~/sap/nwrfcsdk/lib "$SO" && codesign -f -s - "$SO"
    ```
 
    SAP no longer maintains PyRFC actively. If there is no wheel for your Python version, pip builds it from source
    using the SDK headers, which needs a C compiler and Cython. PyRFC is not in `uv.lock` because it cannot be
-   installed without the SDK. Run the command again after any `uv sync`.
+   installed without the SDK. `make` keeps it; a plain `uv sync` removes it (use `uv sync --inexact`).
 5. **Check it.** Run `uv run python -c "import pyrfc"`. Then restart StudentFlow. The notice on Data → SAP connections
    disappears.
 
@@ -179,7 +186,7 @@ Rules:
 
 | Message | Cause | What to do |
 |---|---|---|
-| *SAP NW RFC SDK / PyRFC is not installed* | `import pyrfc` fails | Follow section 1. On macOS, check `DYLD_LIBRARY_PATH` and remove the quarantine flag. |
+| *SAP NW RFC SDK / PyRFC is not installed* | `import pyrfc` fails | Follow section 1. On macOS, check the link to the SDK folder (step 4). |
 | *Logon failed: check user and password* | wrong password, locked user, or wrong client | Test the same user in SAP GUI. Re-enter the password and save. |
 | *No authorization for table X (S_TABU_NAM)* | `RFC_READ_TABLE` refused the table | Ask the admin to add table X to `S_TABU_NAM` (activity 03). |
 | *No authorization for function module F (S_RFC, function group G)* | the RFC user lacks `S_RFC` | Ask the admin to add function group G. |
