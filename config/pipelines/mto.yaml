@@ -19,6 +19,9 @@ tables:
   VBAP: { label: "Sales document items (material, quantity)" }
   MARC: { label: "Material plant data (purchasing group, MRP controller)" }
   MAKT: { label: "Material descriptions (part names)" }
+  MARA: { label: "Materials (who created them)" }
+  MAST: { label: "BOM links (a product's own parts)" }
+  STPO: { label: "BOM items" }
   EBAN: { label: "Purchase requisitions (from MRP and manual)" }
   EBKN: { label: "Requisition account assignment (sales order)" }
   EKKO: { label: "Purchasing document headers" }
@@ -47,6 +50,7 @@ case:
     student: ERNAM
     sales_order: VBELN
     material: material
+    product: "regexp_replace(material, '-[A-Z0-9][A-Z0-9]$', '')"   # without the student number; expected steps depend on it
     customer: KUNNR
     purchasing_group: purchasing_group
     mrp_controller: mrp_controller
@@ -108,6 +112,23 @@ events:
     document: "{BANFN}/{BNFPO}"
     document_type: PR
 
+  # Requisitions the MRP run created directly carry its user ("MRP Controll"), not the student: they go to the student who
+  # owns the material, once per case (how many there are depends on the BOM).
+  - activity: Create Purchase Requisition
+    from: EBAN
+    join:
+      - { table: EBKN, match: { BANFN: BANFN, BNFPO: BNFPO }, columns: { VBELN: so_ref } }
+      - { table: MARA, match: { MATNR: MATNR }, columns: { ERNAM: owner } }
+    where: "ESTKZ = 'B' AND ERNAM NOT LIKE '%-%'"
+    unless_case_has: Create Purchase Requisition
+    distinct: ["'MRP'"]
+    match: { so_ref: so }
+    otherwise: { match: { owner: student }, time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC } }
+    time: { date: CREATIONDATE, time: CREATIONTIME, zone: UTC }
+    user: ERNAM
+    document: "{BANFN}/{BNFPO}"
+    document_type: PR
+
   - activity: Create Purchase Order
     from: EKPO
     join:
@@ -128,8 +149,9 @@ events:
     document_type: Material document
 
   # The part comes from the material number, not its description: in a live client each student's material has
-  # its own text ("Engine 4V"), which would give every student their own activities.
-  - activity: "Create Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
+  # its own text ("Engine 4V"), which would give every student their own activities. Other materials (projects) are
+  # named by their number without the student suffix (BPW-GEARBOX-07 -> BPW-GEARBOX).
+  - activity: "Create Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE regexp_replace(part_material, '-[A-Z0-9][A-Z0-9]$', '') END})"
     from: AUFK
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -140,7 +162,7 @@ events:
     document: "{AUFNR}"
     document_type: Production order
 
-  - activity: "Release Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
+  - activity: "Release Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE regexp_replace(part_material, '-[A-Z0-9][A-Z0-9]$', '') END})"
     from: JCDS
     join:
       - { table: AUFK, match: { OBJNR: OBJNR }, columns: { AUFNR: order } }
@@ -153,7 +175,7 @@ events:
     document: "{order}"
     document_type: Production order
 
-  - activity: "Confirm Operation {VORNR} ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
+  - activity: "Confirm Operation {VORNR} ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE regexp_replace(part_material, '-[A-Z0-9][A-Z0-9]$', '') END})"
     from: AFRU
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -165,7 +187,7 @@ events:
     document: "{AUFNR}/{VORNR}"
     document_type: Confirmation
 
-  - activity: "Goods Issue for Production ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
+  - activity: "Goods Issue for Production ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE regexp_replace(part_material, '-[A-Z0-9][A-Z0-9]$', '') END})"
     from: MATDOC
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -177,7 +199,7 @@ events:
     document: "{MBLNR}/{MJAHR}"
     document_type: Material document
 
-  - activity: "Goods Receipt Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
+  - activity: "Goods Receipt Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE regexp_replace(part_material, '-[A-Z0-9][A-Z0-9]$', '') END})"
     from: MATDOC
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -238,56 +260,81 @@ settings:
 target_model: sample_mto_target.bpmn
 
 # Live load: see p2p.yaml. Anchors: BPRO materials (BPW-…, and BP-… in older tutorial data).
+# Live load (SAP over RFC/HTTPS, or a folder of exports). Anchored on the *creator*: every course group's user IDs
+# contain a hyphen (BPRO-01, GPRO-07, CAA-12), so documents of groups whose material prefixes are not known yet are
+# loaded too and can be discovered (Course → Groups & discovery). Users without a hyphen (SAP standard users,
+# instructors) are not read. MARA + MAST/STKO/STPO give the BOM structure the course view uses for material roles.
+# delta: date (+ time) fields for incremental loads and their time zone (EKPO/EBAN creation stamps are UTC).
 source:
   tables:
-    VBAP:
-      key: [VBELN, POSNR]
-      fields: [MATNR, KWMENG, ERDAT, ERZET]
-      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
-      delta: { fields: [ERDAT, ERZET], tz: system }
     VBAK:
       key: [VBELN]
       fields: [AUART, ERDAT, ERZET, ERNAM, KUNNR]
-      where_from: { VBELN: VBAP.VBELN }
+      where: ["ERNAM LIKE '%-%'"]
+      delta: { fields: [ERDAT, ERZET], tz: system }
+    VBAP:
+      key: [VBELN, POSNR]
+      fields: [MATNR, KWMENG, ERDAT, ERZET]
+      where_from: { VBELN: VBAK.VBELN }
+    MARA:
+      key: [MATNR]
+      fields: [ERNAM, ERSDA, MTART]
+      where: ["ERNAM LIKE '%-%'"]
     MARC:
       key: [MATNR, WERKS]
-      fields: [EKGRP, DISPO]
-      where: ["WERKS = '1000'"]
-      where_from: { MATNR: VBAP.MATNR }
+      fields: [EKGRP, DISPO, BESKZ]
+      where: ["WERKS = '1000'"]       # shortcut: one plant (BPRO uses 1000); add a group's plant here if it differs
+      where_from: { MATNR: MARA.MATNR }
     MAKT:
       key: [MATNR, SPRAS]
       fields: [MAKTX]
-      where: ["SPRAS = 'E' AND (MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%')"]
-    EBAN:
+      where: ["SPRAS = 'E'"]
+      where_from: { MATNR: MARA.MATNR }
+    MAST:
+      key: [MATNR, WERKS, STLAN, STLNR, STLAL]
+      fields: [ANDAT, ANNAM]
+      where_from: { MATNR: MARA.MATNR }
+    STKO:
+      key: [STLTY, STLNR, STLAL, STKOZ]
+      fields: [BMENG, ANDAT, ANNAM]
+      where: ["STLTY = 'M'"]
+      where_from: { STLNR: MAST.STLNR }
+    STPO:
+      key: [STLTY, STLNR, STLKN, STPOZ]
+      fields: [IDNRK, MENGE, POSTP, ANDAT, ANNAM]
+      where: ["STLTY = 'M'"]
+      where_from: { STLNR: STKO.STLNR }
+    EBAN:  # by material, not creator: MRP-created requisitions have the MRP run as creator ("MRP Controll")
       key: [BANFN, BNFPO]
-      fields: [MATNR, ERNAM, ERDAT, ESTKZ, EKGRP, DISPO, CREATIONDATE, CREATIONTIME]
-      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      fields: [MATNR, ERNAM, ERDAT, ESTKZ, EKGRP, DISPO, LOEKZ, CREATIONDATE, CREATIONTIME]
+      where_from: { MATNR: MARA.MATNR }
       delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
     EBKN:
       key: [BANFN, BNFPO, ZEBKN]
       fields: [VBELN]
       where_from: { BANFN: EBAN.BANFN }
-    EKPO:
-      key: [EBELN, EBELP]
-      fields: [BSTYP, MATNR, CREATIONDATE, CREATIONTIME]
-      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
-      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
     EKKO:
       key: [EBELN]
-      fields: [BSTYP, ERNAM, EKGRP]
-      where_from: { EBELN: EKPO.EBELN }
+      fields: [BSTYP, ERNAM, EKGRP, AEDAT]
+      where: ["ERNAM LIKE '%-%'"]
+    EKPO:
+      key: [EBELN, EBELP]
+      fields: [BSTYP, MATNR, LOEKZ, CREATIONDATE, CREATIONTIME]
+      where_from: { EBELN: EKKO.EBELN }
+      delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
     EKKN:
       key: [EBELN, EBELP, ZEKKN]
       fields: [VBELN]
       where_from: { EBELN: EKPO.EBELN }
-    AFPO:
-      key: [AUFNR, POSNR]
-      fields: [MATNR, KDAUF]
-      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
     AUFK:
       key: [AUFNR]
       fields: [AUART, ERDAT, ERFZEIT, ERNAM, OBJNR]
-      where_from: { AUFNR: AFPO.AUFNR }
+      where: ["ERNAM LIKE '%-%'"]
+      delta: { fields: [ERDAT, ERFZEIT], tz: system }
+    AFPO:
+      key: [AUFNR, POSNR]
+      fields: [MATNR, KDAUF]
+      where_from: { AUFNR: AUFK.AUFNR }
     JCDS:
       key: [OBJNR, STAT, CHGNR]
       fields: [INACT, UDATE, UTIME, USNAM]
@@ -295,18 +342,18 @@ source:
       delta: { fields: [UDATE, UTIME], tz: system }
     AFRU:
       key: [RUECK, RMZHL]
-      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ]
+      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ, AUERU]
       where_from: { AUFNR: AFPO.AUFNR }
       delta: { fields: [ERSDA, ERZET], tz: system }
     MATDOC:
       key: [MBLNR, MJAHR, ZEILE]
       fields: [MATNR, BWART, AUFNR, EBELN, KDAUF, VBELN_IM, CPUDT, CPUTM, USNAM]
-      where: ["MATNR LIKE 'BPW-%' OR MATNR LIKE 'BP-%'"]
+      where: ["USNAM LIKE '%-%'"]
       delta: { fields: [CPUDT, CPUTM], tz: system }
     LIPS:
       key: [VBELN, POSNR]
       fields: [MATNR, VGBEL, ERDAT, ERZET]
-      where_from: { VGBEL: VBAP.VBELN }
+      where_from: { VGBEL: VBAK.VBELN }
       delta: { fields: [ERDAT, ERZET], tz: system }
     LIKP:
       key: [VBELN]
@@ -315,9 +362,9 @@ source:
     VBRP:
       key: [VBELN, POSNR]
       fields: [AUBEL, MATNR, ERDAT, ERZET]
-      where_from: { AUBEL: VBAP.VBELN }
+      where_from: { AUBEL: VBAK.VBELN }
       delta: { fields: [ERDAT, ERZET], tz: system }
     VBRK:
       key: [VBELN]
-      fields: [ERDAT, ERZET, ERNAM]
+      fields: [FKART, ERDAT, ERZET, ERNAM]
       where_from: { VBELN: VBRP.VBELN }

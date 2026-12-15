@@ -16,11 +16,12 @@ import csv
 import io
 import re
 from collections import Counter
+from dataclasses import replace
 from typing import Any
 
 import pandas as pd
 
-from . import conformance, diagnosis, feedback, filters
+from . import conformance, diagnosis, feedback, filters, products
 from .db import cs, cursor, ev
 from .model import norm
 
@@ -53,12 +54,24 @@ def roster(settings: dict[str, Any]) -> list[str]:
 # --------------------------------------------------------------------------- expected steps
 
 def expected_steps(ds: dict[str, Any]) -> dict[str, Any]:
-    """Steps from the target model, or (no model) the happy path with typical counts."""
+    """Steps from the target model, or (no model) the happy path with typical counts. `own`: product -> its own steps,
+    for products those steps do not describe (student projects)."""
     v = conformance.view(ds)
     if v:
-        return {"source": "model", "steps": [{"label": t["label"], "activity": t["log_activity"] or t["label"], "limit": t["limit"], "optional": t["optional"]} for t in v["tasks"]]}
+        return {"source": "model", "own": products.plans(ds, v["tasks"]), "steps": [{"label": t["label"], "activity": t["log_activity"] or t["label"], "limit": t["limit"], "optional": t["optional"]} for t in v["tasks"]]}
     s = conformance.suggest(ds)
-    return {"source": "happy_path", "steps": [{"label": x["activity"], "activity": x["activity"], "limit": s["limits"].get(x["activity"], 1), "optional": False} for x in s["steps"]]}
+    steps = [{"label": x["activity"], "activity": x["activity"], "limit": s["limits"].get(x["activity"], 1), "optional": False} for x in s["steps"]]
+    return {"source": "happy_path", "steps": steps, "own": products.plans(ds, steps)}
+
+
+def steps_and_states(ds: dict[str, Any], es: dict[str, Any], case: diagnosis.Case, product: str | None) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """The steps expected of this case (its product's own, if it has any) and the state of each."""
+    own = es["own"].get(product)
+    if own is None or es["source"] == "model":
+        return own or es["steps"], case_states(own or es["steps"], case, es["source"] == "model")
+    devs, _ = conformance.check_plan(own, [e.activity for e in case.events], [e.event_idx for e in case.events], set(),
+                                     conformance.reversal_pattern(ds))
+    return own, case_states(own, replace(case, devs=devs), True)
 
 
 def _tokens(s: str) -> set[str]:
@@ -130,7 +143,7 @@ def _case_rows(ds: dict[str, Any], f: dict[str, Any] | None, student: str | None
     with cursor() as cur:
         df = cur.execute(
             f"""SELECT c.case_id, coalesce(c.sf_student, c.case_id) AS student, c.start_ts, c.end_ts, c.duration_s, c.n_events, c.sf_semester AS semester,
-                       {complete} AS is_complete, coalesce(c.sf_instructor, false) AS instructor
+                       {complete} AS is_complete, coalesce(c.sf_instructor, false) AS instructor, {conformance._product_col(ds)} AS product
                 FROM {C} c WHERE {w} ORDER BY c.start_ts""", p).fetchdf()
     return df
 
@@ -151,25 +164,37 @@ def cohort(ds: dict[str, Any], f: dict[str, Any]) -> dict[str, Any]:
     issues, cases = diagnosis.evaluate_full(ds)
     issues, _ = feedback.split(ds["id"], issues)
     es = expected_steps(ds)
-    steps = es["steps"]
-    model = es["source"] == "model"
     rows = _case_rows(ds, f)
+    mains = {student: _main_case(grp) for student, grp in rows.groupby("student", sort=False)}
+    product_of = dict(zip(rows["case_id"], rows["product"].astype(object).where(rows["product"].notna(), None)))
+    # one column per step while everyone makes the same product; with several, a production step is one column for all parts
+    plans = {product_of[m] if product_of[m] in es["own"] else None for m in mains.values()}
+    mixed = len(plans) > 1
+    steps = es["own"].get(next(iter(plans), None)) or es["steps"]
+    if mixed:
+        steps = [{**s, "label": lab, "activity": lab} for lab, s in {products.column(s["label"]): s for s in steps}.items()]
     stuck_days = float(ds["settings"].get("stuck_days") or 7)
     with cursor() as cur:  # "now" = the latest event of the student's semester, so past semesters still make sense
         now = dict(cur.execute(f"SELECT sf_semester, max(end_ts) FROM {cs(ds['id'])} GROUP BY 1").fetchall())
     out = []
     for student, grp in rows.groupby("student", sort=False):
-        main = _main_case(grp)
+        main = mains[student]
         c = cases[main]
         iss = issues.get(main, [])
-        states = case_states(steps, c, model)
+        own, states = steps_and_states(ds, es, c, product_of[main])
+        cell = states
+        if mixed:  # the worst state among the parts
+            cell = {}
+            for lab, st in states.items():
+                col = products.column(lab)
+                cell[col] = min(cell.get(col, st), st, key=STATE_ORDER.index)
         done = sum(1 for v in states.values() if v not in ("missing", "not_reached"))
         out.append({
             "student": student, "status": status_of(c.complete, iss), "main_case": main, "cases": int(len(grp)),
-            "pct_done": done / len(steps) if steps else None, "issues": diagnosis.counts(iss),
+            "pct_done": done / len(own) if own else None, "issues": diagnosis.counts(iss),
             "top_issue": iss[0]["message"] if iss else None,
             "throughput_s": c.duration_s, "last_activity": pd.Timestamp(grp["end_ts"].max()).isoformat(),
-            "cells": [states[s["label"]] for s in steps],
+            "cells": [cell[s["label"]] for s in steps],
         })
         sem = grp["semester"].iloc[-1]
         idle = (pd.Timestamp(now[None if pd.isna(sem) else sem]) - pd.Timestamp(grp["end_ts"].max())).total_seconds() / 86400
@@ -270,9 +295,10 @@ def report(ds: dict[str, Any], student: str, case_id: str | None = None, f: dict
     c = cases[main]
     iss = issues.get(main, [])
     es = expected_steps(ds)
-    steps = es["steps"]
     model = es["source"] == "model"
-    states = case_states(steps, c, model)
+    product = rows.loc[rows["case_id"] == main, "product"].iloc[0]
+    product = None if pd.isna(product) else str(product)
+    steps, states = steps_and_states(ds, es, c, product)
 
     # checklist: each expected step with its events (time, user, document)
     by_act: dict[str, list[diagnosis.Ev]] = {}
@@ -335,7 +361,7 @@ def report(ds: dict[str, Any], student: str, case_id: str | None = None, f: dict
                           "status": status_of(bool(r["is_complete"]), ci), "issues": diagnosis.counts(ci)})
     return {
         "student": student, "status": status_of(c.complete, iss), "main_case": main, "cases": case_list,
-        "source": es["source"], "checklist": checklist, "issues": iss, "issue_counts": diagnosis.counts(iss),
+        "source": es["source"], "product": product if product in es["own"] else None, "checklist": checklist, "issues": iss, "issue_counts": diagnosis.counts(iss),
         "dismissed": gone.get(main, []),
         "events": events, "lanes": lanes, "compare": compare,
         "throughput_s": c.duration_s, "n_events": c.n_events,

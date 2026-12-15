@@ -280,7 +280,7 @@ function Report({ r, lang, onAttempt, openCase }: { r: Full; lang: 'en' | 'de'; 
         <Diagnosis issues={r.issues} dismissed={r.dismissed ?? []} caseId={r.main_case} student={r.student} lang={lang} />
         <Compare r={r} lang={lang} />
       </div>
-      <Checklist items={r.checklist} source={r.source} lang={lang} />
+      <Checklist items={r.checklist} source={r.source} product={r.product} lang={lang} />
       <Timeline lanes={r.lanes} events={r.events} lang={lang} />
       <Events events={r.events} lang={lang} />
     </>
@@ -383,10 +383,10 @@ function IssueCard({ i, caseId, student, lang, onDone }: { i: Issue; caseId: str
   )
 }
 
-function Checklist({ items, source, lang }: { items: ChecklistItem[]; source: string; lang: 'en' | 'de' }) {
+function Checklist({ items, source, product, lang }: { items: ChecklistItem[]; source: string; product: string | null; lang: 'en' | 'de' }) {
   const { t } = useI18n()
   return (
-    <Card title={<>{t('st.checklist')} <span className="font-normal text-muted">· {source === 'model' ? t('st.fromModel') : t('st.fromHappy')}</span></>} bodyClass="p-0" className="print-avoid">
+    <Card title={<>{t('st.checklist')} <span className="font-normal text-muted">· {product ? t('st.fromOwn', { p: product }) : source === 'model' ? t('st.fromModel') : t('st.fromHappy')}</span></>} bodyClass="p-0" className="print-avoid">
       <div className="overflow-x-auto">
         <table className="w-full" data-testid="checklist">
           <thead className="text-left text-[0.85em] text-muted">

@@ -244,6 +244,8 @@ export type ModelNode = { id: string; type: 'start' | 'end' | 'event' | 'task' |
 export type ModelFlow = { id: string; source: string; target: string; name: string }
 export type ModelTask = { label: string; optional: boolean; loop: boolean; log_activity: string | null; limit: number | null; limit_default: boolean }
 export type TargetModel = {
+  product: string | null // set when these are a product's own steps instead of the model's
+  own_products: string[]
   name: string
   kind: 'bpmn' | 'sequence'
   filename: string | null
@@ -322,6 +324,7 @@ export type StudentReport =
       main_case: string
       cases: StudentCase[]
       source: 'model' | 'happy_path'
+      product: string | null // set when the steps are this product's own, from its bill of materials
       checklist: ChecklistItem[]
       issues: Issue[]
       dismissed?: Issue[]

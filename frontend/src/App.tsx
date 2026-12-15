@@ -17,6 +17,10 @@ import { RootCausePage } from './pages/RootCausePage'
 import { RulesPage } from './pages/RulesPage'
 import { KbPage } from './pages/KbPage'
 import { LivePage } from './pages/LivePage'
+import { CoursePage } from './pages/CoursePage'
+import { CourseGroupPage } from './pages/CourseGroupPage'
+import { CourseStudentPage } from './pages/CourseStudentPage'
+import { CourseSetupPage } from './pages/CourseSetupPage'
 import type { ReactNode } from 'react'
 
 /** Analysis pages need a dataset; without one they show the empty state. */
@@ -45,6 +49,10 @@ export default function App() {
         <Route path="/data/upload" element={<UploadPage />} />
         <Route path="/data/sap" element={<RawTablesPage />} />
         <Route path="/data/live" element={<LivePage />} />
+        <Route path="/course" element={<CoursePage />} />
+        <Route path="/course/group/:gid" element={<CourseGroupPage />} />
+        <Route path="/course/student/:user" element={<CourseStudentPage />} />
+        <Route path="/course/setup" element={<CourseSetupPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

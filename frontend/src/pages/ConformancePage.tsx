@@ -31,7 +31,7 @@ const bucketLabel = (b: number) => (b === 10 ? '100 %' : `${b * 10}–${b * 10 +
 export function ConformancePage() {
   const { t, lang } = useI18n()
   const th = useChartTheme()
-  const { dataset, filters } = useApp()
+  const { dataset, options, filters, setFilters } = useApp()
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<Draft | null>(null)
@@ -39,10 +39,13 @@ export function ConformancePage() {
   const [histTable, setHistTable] = useState(false)
   const [allRows, setAllRows] = useState(false)
 
+  const products = options?.attributes?.product ?? []
+  const product = filters.attrs?.product?.length === 1 ? filters.attrs.product[0] : undefined
   const mq = useQuery({
-    queryKey: ['model', dataset?.id],
-    queryFn: () => api.get<{ model: TargetModel | null }>(`/api/datasets/${dataset!.id}/model`),
+    queryKey: ['model', dataset?.id, product],
+    queryFn: () => api.get<{ model: TargetModel | null }>(`/api/datasets/${dataset!.id}/model`, { product }),
     enabled: !!dataset,
+    placeholderData: keepPreviousData,
   })
   const m = mq.data?.model
   const rq = useQuery({
@@ -87,7 +90,18 @@ export function ConformancePage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">{t('cf.title')}</h1>
         {fileInput}
+        {m && m.own_products.length > 0 && !editing && (
+          <label className="flex items-center gap-2">
+            <span className="text-muted">{t('cf.product')}</span>
+            <select value={product ?? ''} className={clsx(inputCls, 'h-8')} data-testid="cf-product"
+              onChange={(e) => setFilters((f) => ({ ...f, attrs: { ...f.attrs, product: e.target.value ? [e.target.value] : [] } }))}>
+              <option value="">{t('cf.allProducts')}</option>
+              {products.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </label>
+        )}
       </div>
+      {m && m.own_products.length > 0 && !editing && <p className="text-[0.9em] text-muted">{m.product ? t('cf.ownHint', { p: m.product }) : t('cf.allHint')}</p>}
       {mq.error && <ErrorBox error={mq.error} onRetry={() => mq.refetch()} />}
       {upload.error && <ErrorBox error={upload.error} />}
       {upload.isPending && <Loading label={t('cf.uploading')} />}
@@ -110,8 +124,8 @@ export function ConformancePage() {
       {m && !editing && (
         <>
           <Card
-            title={<span>{t('cf.model')}: {m.name}</span>}
-            actions={
+            title={<span>{m.product ? `${t('cf.ownSteps')}: ${m.product}` : `${t('cf.model')}: ${m.name}`}</span>}
+            actions={m.product ? undefined :
               <>
                 <span className="hidden text-[0.9em] text-muted lg:inline">{m.kind === 'bpmn' ? t('cf.kind.bpmn', { f: m.filename ?? '' }) : t('cf.kind.sequence')}</span>
                 <Button size="sm" icon={<Pencil size={14} />} onClick={() => setEditing(draftFrom(m))}>{t('cf.editSteps')}</Button>
@@ -126,10 +140,10 @@ export function ConformancePage() {
           >
             <ModelGraph nodes={m.graph.nodes} flows={m.graph.flows} stats={stats} onTask={(label) => devList(label, { deviation: { activity: label } })} />
             <p className="mt-2 text-[0.85em] text-muted">{t('cf.graphLegend')}</p>
-            {m.tasks.some((x) => !x.log_activity) && (
+            {!m.product && m.tasks.some((x) => !x.log_activity) && (
               <div className="mt-2"><Badge tone="bad">{t('cf.unmatchedTasks', { list: m.tasks.filter((x) => !x.log_activity).map((x) => x.label).join(', ') })}</Badge></div>
             )}
-            {(m.unmatched_log.length > 0 || m.ignore.length > 0) && (
+            {!m.product && (m.unmatched_log.length > 0 || m.ignore.length > 0) && (
               <div className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
                 <div className="font-medium">{t('cf.unmatchedLog')}</div>
                 <p className="text-[0.9em] text-muted">{t('cf.unmatchedLogHint')}</p>
@@ -273,8 +287,8 @@ function StepsCard({ m, steps, onSave, saving, error, onStep }: {
     n ? <button onClick={() => onStep(label, c)} className="inline-flex items-center gap-1 hover:underline" aria-label={`${t(`cf.class.${c}`)}: ${n}`}><DevIcon c={c} size={13} />{fmtNumber(n, lang)}</button> : <span className="text-muted">–</span>
 
   return (
-    <Card title={t('cf.steps')} actions={<Button size="sm" icon={<Wand2 size={14} />} onClick={() => suggest.mutate()} disabled={suggest.isPending}>{t('cf.suggestLimits')}</Button>} bodyClass="p-0">
-      <p className="px-4 pt-3 text-[0.9em] text-muted">{t('cf.stepsHint')}</p>
+    <Card title={t('cf.steps')} actions={m.product ? undefined : <Button size="sm" icon={<Wand2 size={14} />} onClick={() => suggest.mutate()} disabled={suggest.isPending}>{t('cf.suggestLimits')}</Button>} bodyClass="p-0">
+      {!m.product && <p className="px-4 pt-3 text-[0.9em] text-muted">{t('cf.stepsHint')}</p>}
       <div className="overflow-auto">
         <table className="w-full text-left">
           <thead className="text-muted">
@@ -303,7 +317,7 @@ function StepsCard({ m, steps, onSave, saving, error, onStep }: {
                   <td className="tabular px-2 py-1.5">{count(x.label, 'wrong_order', s?.wrong_order ?? 0)}</td>
                   <td className="tabular px-2 py-1.5">{count(x.label, 'extra', s?.extra ?? 0)}</td>
                   <td className="px-4 py-1.5">
-                    <input type="number" min={1} placeholder="∞" aria-label={`${t('cf.col.allowed')}: ${x.label}`} title={t('cf.unlimited')}
+                    <input type="number" min={1} placeholder="∞" disabled={!!m.product} aria-label={`${t('cf.col.allowed')}: ${x.label}`} title={t('cf.unlimited')}
                       value={lim[x.label] ?? ''} onChange={(e) => setLim({ ...lim, [x.label]: e.target.value })} className={clsx(inputCls, 'h-8 w-16')} />
                   </td>
                 </tr>
@@ -312,7 +326,7 @@ function StepsCard({ m, steps, onSave, saving, error, onStep }: {
           </tbody>
         </table>
       </div>
-      <div className="flex items-center gap-3 border-t border-line px-4 py-3">
+      <div className={clsx('flex items-center gap-3 border-t border-line px-4 py-3', m.product && 'hidden')}>
         <Button size="sm" variant="primary" disabled={!dirty || saving}
           onClick={() => onSave(Object.fromEntries(m.tasks.map((x) => [x.label, (lim[x.label] ?? '').trim() === '' ? null : Math.max(1, Number(lim[x.label]) || 1)])))}>
           {saving ? t('cf.uploading') : t('cf.saveLimits')}

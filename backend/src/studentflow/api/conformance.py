@@ -44,8 +44,8 @@ def _model_call(fn, *a, **kw):
 
 
 @router.get("/model")
-def get_model(ds_id: str) -> dict[str, Any]:
-    return {"model": conformance.view(ds_or_404(ds_id))}
+def get_model(ds_id: str, product: str | None = None) -> dict[str, Any]:
+    return {"model": conformance.view(ds_or_404(ds_id), product)}
 
 
 @router.get("/model/suggest")

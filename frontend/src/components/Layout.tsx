@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import {
   AlertTriangle, BarChart3, Database, GitBranch, Gauge, GraduationCap, LayoutDashboard, ListChecks, Microscope, ScrollText, Moon, PanelLeftClose, PanelLeftOpen,
-  MessageCircleQuestion, Projector, Sun, Users, Workflow,
+  MessageCircleQuestion, Projector, School, Sun, Users, Workflow,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -15,6 +15,7 @@ import { CaseDrawer } from './CaseDrawer'
 import { FilterBar } from './FilterBar'
 
 export const NAV = [
+  { to: '/course', key: 'course', icon: School },
   { to: '/', key: 'overview', icon: LayoutDashboard },
   { to: '/map', key: 'map', icon: Workflow },
   { to: '/variants', key: 'variants', icon: GitBranch },
@@ -152,7 +153,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-warn" />{kb.data.warning[lang]}
           </div>
         )}
-        {!['/data/upload', '/data/sap', '/data/live', '/selfcheck'].includes(loc.pathname) && (
+        {!['/data/upload', '/data/sap', '/data/live', '/selfcheck'].includes(loc.pathname) && !loc.pathname.startsWith('/course') && (
           <div className="no-print">
             <FilterBar />
           </div>

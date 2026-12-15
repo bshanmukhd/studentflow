@@ -1,0 +1,23 @@
+# Course groups in the make-to-order client (101). Edited under Course → Groups & discovery; the edited copy is kept in
+# the data folder (data/groups.yaml), this file is the default.
+#
+# user_pattern: regular expression for the group's SAP user IDs; (?P<sid>..) captures the student number.
+# runs: tutorial and project, told apart by material number. A run without material_pattern is "not confirmed":
+#   discovery suggests one from the data and nothing is analysed for that run until a tutor confirms it.
+# roster: optional list of user IDs (ranges like BPRO-01..40 work); without it every user seen in the data counts.
+stuck_days: 7
+groups:
+  - id: bpro
+    name: BPRO
+    user_pattern: "^BPRO-(?P<sid>[A-Z0-9]{2})$"
+    runs:
+      tutorial: { material_pattern: "^BP-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$" }
+      project: { material_pattern: "^BPW-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$" }
+  - id: gpro
+    name: GPRO
+    user_pattern: "^GPRO-(?P<sid>[A-Z0-9]{2})$"
+    runs: { tutorial: {}, project: {} }
+  - id: caa
+    name: CAA
+    user_pattern: "^CAA-(?P<sid>[A-Z0-9]{2})$"
+    runs: { tutorial: {}, project: {} }

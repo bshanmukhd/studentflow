@@ -9,6 +9,7 @@ the result fans out to every case of that variant. Alignment moves are then clas
     reversal     a reversal / cancellation activity (pattern in the dataset settings)
 
 Allowed repetitions are per step ("allowed times"): steps on a loop default to unlimited, others to 1.
+Products the model does not describe (student projects) are checked against their own plan instead, see products.py.
 Results are stored per dataset in conf_<id> (one row per case) and dev_<id> (one row per deviation).
 """
 
@@ -21,6 +22,7 @@ from typing import Any
 import pandas as pd
 
 from . import model as M
+from . import products as P
 from .db import cs, cursor, ev, quote
 
 CLASSES = ("missing", "wrong_order", "extra", "reversal")
@@ -121,8 +123,9 @@ def effective_limits(task_list: list[dict[str, Any]], limits: dict[str, Any]) ->
     return out
 
 
-def view(ds: dict[str, Any]) -> dict[str, Any] | None:
-    """Everything the model page needs: graph, steps with limits, name matching against the log."""
+def view(ds: dict[str, Any], product: str | None = None) -> dict[str, Any] | None:
+    """Everything the model page needs: graph, steps with limits, name matching against the log.
+    With a product the model does not describe: that product's own steps (`product` is then set in the result)."""
     m = get_model(ds["id"])
     if not m:
         return None
@@ -137,10 +140,17 @@ def view(ds: dict[str, Any]) -> dict[str, Any] | None:
         t["log_activity"] = by_norm.get(M.norm(t["label"]))
         t["limit"] = lim[t["label"]]
         t["limit_default"] = t["label"] not in m["limits"]
+    plans = P.plans(ds, tl)
+    own = plans.get(product or "")
+    if own:
+        g = M.sequence_graph(own)
+        tl = [{**s, "loop": False, "log_activity": by_norm.get(M.norm(s["label"])), "limit_default": True} for s in own]
+    planned = {M.norm(s["label"]) for p in plans.values() for s in p}
     return {
+        "product": product if own else None, "own_products": sorted(plans),
         "name": m["name"], "kind": m["kind"], "filename": m["filename"], "created_at": m["created_at"],
         "steps": m["steps"], "graph": g, "tasks": tl, "ignore": m["ignore"],
-        "unmatched_log": [{"activity": a, "events": int(n)} for a, n in acts if M.norm(a) not in model_norm],
+        "unmatched_log": [{"activity": a, "events": int(n)} for a, n in acts if M.norm(a) not in model_norm | planned],
         "reversal_pattern": ds["settings"].get("reversal_pattern") or DEFAULT_REVERSAL,
     }
 
@@ -235,16 +245,38 @@ def _prepare(ds: dict[str, Any]) -> dict[str, Any] | None:
     info = M.petri(m["bpmn"])
     tl = M.tasks(g, m["bpmn"])
     labels = set(info["labels"])
-    try:
-        reversal = re.compile(ds["settings"].get("reversal_pattern") or DEFAULT_REVERSAL, re.I)
-    except re.error:
-        reversal = re.compile(DEFAULT_REVERSAL, re.I)
+    limits = effective_limits(tl, m["limits"])
     return {
-        "info": info, "tasks": tl, "limits": effective_limits(tl, m["limits"]), "labels": labels,
+        "info": info, "tasks": tl, "limits": limits, "labels": labels,
+        "plans": P.plans(ds, [{**t, "limit": limits[t["label"]]} for t in tl]),
         "loop": {t["label"] for t in tl if t["loop"]},
         "prev_step": {t["label"]: (tl[i - 1]["label"] if i else None) for i, t in enumerate(tl)},
-        "to_model": {M.norm(lab): lab for lab in labels}, "ignore": {M.norm(a) for a in m["ignore"]}, "reversal": reversal,
+        "to_model": {M.norm(lab): lab for lab in labels}, "ignore": {M.norm(a) for a in m["ignore"]}, "reversal": reversal_pattern(ds),
     }
+
+
+def check_plan(steps: list[dict[str, Any]], acts: list[str], idxs: list[int], ignore: set[str],
+               reversal: re.Pattern[str]) -> tuple[list[dict[str, Any]], float]:
+    """Deviations and fitness of one case against a product's own plan."""
+    to_plan = {M.norm(s["label"]): s["label"] for s in steps}
+    keep = [(to_plan.get(M.norm(a), a), k) for a, k in zip(acts, idxs) if M.norm(a) not in ignore]
+    seq = [a for a, _ in keep]
+    devs, cost = classify(seq, [k for _, k in keep], P.align(seq, steps), {s["label"]: s["limit"] for s in steps},
+                          set(to_plan.values()), reversal)
+    denom = len(seq) + sum(not s["optional"] for s in steps)
+    return devs, max(0.0, 1 - cost / denom) if denom else 1.0
+
+
+def reversal_pattern(ds: dict[str, Any]) -> re.Pattern[str]:
+    try:
+        return re.compile(ds["settings"].get("reversal_pattern") or DEFAULT_REVERSAL, re.I)
+    except re.error:
+        return re.compile(DEFAULT_REVERSAL, re.I)
+
+
+def _product_col(ds: dict[str, Any]) -> str:
+    """SQL for the case's product; NULL in datasets without one."""
+    return "c.product" if "products" in (ds.get("meta") or {}) else "CAST(NULL AS VARCHAR)"
 
 
 def align_case(ds: dict[str, Any], case_id: str) -> list[dict[str, Any]] | None:
@@ -258,13 +290,19 @@ def align_case(ds: dict[str, Any], case_id: str) -> list[dict[str, Any]] | None:
     with cursor() as cur:
         rows = cur.execute(
             f"SELECT activity, event_idx FROM {ev(ds['id'])} WHERE case_id = ? ORDER BY event_idx", [case_id]).fetchall()
-    keep = [(prep["to_model"].get(M.norm(a), a), k, a) for a, k in rows if M.norm(a) not in prep["ignore"]]
-    trace = Trace()
-    for a, _, _ in keep:
-        trace.append(Event({"concept:name": a}))
-    res = al.apply_trace(trace, prep["info"]["net"], prep["info"]["im"], prep["info"]["fm"])
+        product = cur.execute(f"SELECT {_product_col(ds)} FROM {cs(ds['id'])} c WHERE c.case_id = ?", [case_id]).fetchone()
+    own = prep["plans"].get(product[0]) if product else None
+    names = {M.norm(s["label"]): s["label"] for s in own} if own else prep["to_model"]
+    keep = [(names.get(M.norm(a), a), k, a) for a, k in rows if M.norm(a) not in prep["ignore"]]
+    if own:
+        alignment = P.align([a for a, _, _ in keep], own)
+    else:
+        trace = Trace()
+        for a, _, _ in keep:
+            trace.append(Event({"concept:name": a}))
+        alignment = al.apply_trace(trace, prep["info"]["net"], prep["info"]["im"], prep["info"]["fm"])["alignment"]
     moves, i = [], 0
-    for lg, md in res["alignment"]:
+    for lg, md in alignment:
         if lg == ">>" and md in (None, ">>"):
             continue  # silent transition
         if lg == ">>":
@@ -294,13 +332,21 @@ def compute(ds: dict[str, Any]) -> dict[str, Any]:
     C, E = cs(ds_id), ev(ds_id)
     with cursor() as cur:
         reps = cur.execute(
-            f"""WITH r AS (SELECT variant_id, min(case_id) AS case_id FROM {C} GROUP BY 1)
-                SELECT r.variant_id, list(e.activity ORDER BY e.event_idx), list(e.event_idx ORDER BY e.event_idx)
-                FROM r JOIN {E} e USING (case_id) GROUP BY 1"""
+            f"""WITH r AS (SELECT c.variant_id, {_product_col(ds)} AS product, min(c.case_id) AS case_id FROM {C} c GROUP BY 1, 2)
+                SELECT r.variant_id, r.product, list(e.activity ORDER BY e.event_idx), list(e.event_idx ORDER BY e.event_idx)
+                FROM r JOIN {E} e USING (case_id) GROUP BY 1, 2"""
         ).fetchall()
 
     conf_rows, dev_rows = [], []
-    for vid, acts, idxs in reps:
+    for vid, product, acts, idxs in reps:
+        own = prep["plans"].get(product)
+        if own:
+            devs, fitness = check_plan(own, acts, idxs, ignore, reversal)
+            conf_rows.append({"variant_id": vid, "product": product, "fitness": round(fitness, 4), "n_dev": len(devs)})
+            for s, d in enumerate(devs):
+                d.pop("pos")
+                dev_rows.append({"variant_id": vid, "product": product, "seq": s, **d})
+            continue
         keep = [(to_model.get(M.norm(a), a), k) for a, k in zip(acts, idxs) if M.norm(a) not in ignore]
         seq = [a for a, _ in keep]
         idx = [k for _, k in keep]
@@ -311,24 +357,24 @@ def compute(ds: dict[str, Any]) -> dict[str, Any]:
         devs, cost = classify(seq, idx, res["alignment"], limits, labels, reversal, loop, prev_step)
         denom = len(seq) + info["shortest"]
         fitness = 1.0 if denom == 0 else max(0.0, 1 - cost / denom)
-        conf_rows.append({"variant_id": vid, "fitness": round(fitness, 4), "n_dev": len(devs)})
+        conf_rows.append({"variant_id": vid, "product": product, "fitness": round(fitness, 4), "n_dev": len(devs)})
         for s, d in enumerate(devs):
             d.pop("pos")
-            dev_rows.append({"variant_id": vid, "seq": s, **d})
+            dev_rows.append({"variant_id": vid, "product": product, "seq": s, **d})
 
-    conf_df = pd.DataFrame(conf_rows, columns=["variant_id", "fitness", "n_dev"])
-    dev_df = pd.DataFrame(dev_rows, columns=["variant_id", "seq", "class", "activity", "event_idx", "after", "expected_after", "detail", "n", "lim"])
+    conf_df = pd.DataFrame(conf_rows, columns=["variant_id", "product", "fitness", "n_dev"])
+    dev_df = pd.DataFrame(dev_rows, columns=["variant_id", "product", "seq", "class", "activity", "event_idx", "after", "expected_after", "detail", "n", "lim"])
     with cursor() as cur:
         cur.register("conf_in", conf_df)
         cur.register("dev_in", dev_df)
-        cur.execute(f"CREATE OR REPLACE TABLE {cf(ds_id)} AS SELECT c.case_id, CAST(v.fitness AS DOUBLE) AS fitness, CAST(v.n_dev AS INTEGER) AS n_dev FROM {C} c JOIN conf_in v USING (variant_id)")
+        cur.execute(f"CREATE OR REPLACE TABLE {cf(ds_id)} AS SELECT c.case_id, CAST(v.fitness AS DOUBLE) AS fitness, CAST(v.n_dev AS INTEGER) AS n_dev FROM {C} c JOIN conf_in v ON v.variant_id = c.variant_id AND v.product IS NOT DISTINCT FROM {_product_col(ds)}")
         cur.execute(
             f"""CREATE OR REPLACE TABLE {dv(ds_id)} AS
                 SELECT c.case_id, CAST(d.seq AS INTEGER) AS seq, CAST(d.class AS VARCHAR) AS class, CAST(d.activity AS VARCHAR) AS activity,
                        CAST(d.event_idx AS INTEGER) AS event_idx, CAST(d.after AS VARCHAR) AS after,
                        CAST(d.expected_after AS VARCHAR) AS expected_after, CAST(d.detail AS VARCHAR) AS detail,
                        CAST(d.n AS INTEGER) AS n, CAST(d.lim AS INTEGER) AS lim
-                FROM {C} c JOIN dev_in d USING (variant_id)"""
+                FROM {C} c JOIN dev_in d ON d.variant_id = c.variant_id AND d.product IS NOT DISTINCT FROM {_product_col(ds)}"""
         )
         cur.unregister("conf_in")
         cur.unregister("dev_in")
@@ -348,6 +394,12 @@ def overview_rate(ds: dict[str, Any], f: dict[str, Any]) -> float | None:
     return None if r[0] is None else float(r[0])
 
 
+def only_product(f: dict[str, Any]) -> str | None:
+    """The product the filter narrows to, if it is exactly one: the page then shows that product's steps."""
+    sel = (f.get("attrs") or {}).get("product") or []
+    return str(sel[0]) if len(sel) == 1 else None
+
+
 def results(ds: dict[str, Any], f: dict[str, Any]) -> dict[str, Any]:
     """Summary, deviation table, per-step overlay and fitness distribution for the filtered cases."""
     from .filters import where
@@ -358,7 +410,7 @@ def results(ds: dict[str, Any], f: dict[str, Any]) -> dict[str, Any]:
     C, K, D, E = cs(ds_id), cf(ds_id), dv(ds_id), ev(ds_id)
     w, p = where(ds, f)
     sub = f"SELECT c.case_id FROM {C} c WHERE {w}"
-    v = view(ds) or {}
+    v = view(ds, only_product(f)) or {}
     with cursor() as cur:
         n, fit, mean_fit, n_devs = cur.execute(
             f"""SELECT count(*), count(*) FILTER (WHERE k.n_dev = 0), avg(k.fitness), coalesce(sum(k.n_dev), 0)

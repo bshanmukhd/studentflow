@@ -22,7 +22,7 @@ MAX_UNZIPPED = 500 * 1024 * 1024
 KNOWN = {
     "EKKO", "EKPO", "EBAN", "EBKN", "EKBE", "EKKN", "EKET", "CDHDR", "CDPOS", "BSAK", "BSAD", "BSIK", "BSID", "BKPF", "BSEG", "RBKP",
     "RSEG", "LFA1", "KNA1", "VBAK", "VBAP", "VBFA", "VBEP", "LIKP", "LIPS", "VBRK", "VBRP", "AFPO", "AFKO", "AUFK", "JCDS",
-    "JEST", "AFRU", "AFVC", "AFVV", "MATDOC", "MSEG", "MKPF", "MARA", "MARC", "MAKT", "PLAF", "RESB", "QMEL", "QALS", "EQUI",
+    "JEST", "AFRU", "AFVC", "AFVV", "MATDOC", "MSEG", "MKPF", "MARA", "MARC", "MAKT", "MAST", "STKO", "STPO", "PLAF", "RESB", "QMEL", "QALS", "EQUI",
 }
 
 
@@ -242,11 +242,12 @@ def _mapping(res: dict[str, Any]) -> dict[str, Any]:
 
 def build(set_id: str, template: dict[str, Any], name: str | None = None, replace_id: str | None = None,
           meta_extra: dict[str, Any] | None = None) -> dict[str, Any]:
-    from . import conformance
+    from . import conformance, course
     from .api.uploads import import_frame
 
     rs = get(set_id)
-    res = pipeline.run(template, frames(set_id))
+    raw = frames(set_id)
+    res = pipeline.run(template, raw)
     levels = {a: "case" for a in res["case_attributes"]} | {a: "event" for a in res["event_attributes"]}
     settings = dict(template.get("settings") or {})
     settings.setdefault("process", template.get("process"))
@@ -254,6 +255,8 @@ def build(set_id: str, template: dict[str, Any], name: str | None = None, replac
     version = hashlib.sha256(json.dumps(template, sort_keys=True, default=str).encode()).hexdigest()[:12]
     meta = {"pipeline": {"raw_id": set_id, "template": template["id"], "template_version": version, "report": {k: v for k, v in res["report"].items() if k != "steps"},
                          "steps": res["report"]["steps"], "tables": [e["name"] for e in rs["tables"]]}} | (meta_extra or {})
+    if "product" in res["case_attributes"]:
+        meta["products"] = course.product_parts(raw)
     out = import_frame(_as_strings(res["log"]), _mapping(res), name or f"{rs['name']} · {pipeline._t(template.get('name'))['en']}",
                        template.get("process"), levels, drop_duplicates=True, source="pipeline",
                        filename=None, settings=settings, meta_extra=meta, replace_id=replace_id)

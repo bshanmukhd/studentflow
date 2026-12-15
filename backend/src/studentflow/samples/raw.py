@@ -145,13 +145,13 @@ def mto_tables(log: pd.DataFrame) -> dict[str, pd.DataFrame]:
                     estkz = "R"
                 R["EBAN"].append({"BANFN": banfn, "BNFPO": bnfpo, "BSART": "NB", "ESTKZ": estkz, "ERNAM": user, "ERDAT": _d(ts),
                                   "MATNR": f"BPW-PARTS-{suffix}", "DISPO": e.mrp_controller, "EKGRP": e.purchasing_group,
-                                  "CREATIONDATE": _d(u), "CREATIONTIME": _t(u)})
+                                  "LOEKZ": None, "CREATIONDATE": _d(u), "CREATIONTIME": _t(u)})
                 if link_so:
                     R["EBKN"].append({"BANFN": banfn, "BNFPO": bnfpo, "ZEBKN": "1", "VBELN": so, "VBELP": "10"})
             elif a == "Create Purchase Order":
                 u = _utc(ts)
                 R["EKKO"].append({"EBELN": doc, "BSTYP": "F", "BSART": "NB", "ERNAM": user, "AEDAT": _d(ts), "EKGRP": e.purchasing_group})
-                R["EKPO"].append({"EBELN": doc, "EBELP": "10", "BSTYP": "F", "MATNR": f"BPW-PARTS-{suffix}", "KNTTP": "E",
+                R["EKPO"].append({"EBELN": doc, "EBELP": "10", "BSTYP": "F", "MATNR": f"BPW-PARTS-{suffix}", "KNTTP": "E", "LOEKZ": None,
                                   "CREATIONDATE": _d(u), "CREATIONTIME": _t(u)})
                 if link_so:
                     R["EKKN"].append({"EBELN": doc, "EBELP": "10", "ZEKKN": "1", "VBELN": so, "VBELP": "10"})
@@ -168,7 +168,7 @@ def mto_tables(log: pd.DataFrame) -> dict[str, pd.DataFrame]:
             elif a.startswith("Confirm Operation"):
                 aufnr, vornr = _split(doc)
                 R["AFRU"].append({"RUECK": str(next(rueck)), "RMZHL": "1", "AUFNR": aufnr, "VORNR": vornr, "ERSDA": _d(ts), "ERZET": _t(ts),
-                                  "ERNAM": user, "STOKZ": None})
+                                  "ERNAM": user, "STOKZ": None, "AUERU": "X"})
             elif a == "Create Delivery":
                 delivery = doc
                 R["LIKP"].append({"VBELN": doc, "LFART": "LF", "ERDAT": _d(ts), "ERZET": _t(ts), "ERNAM": user, "KUNNR": e.customer})
@@ -194,6 +194,19 @@ def mto_tables(log: pd.DataFrame) -> dict[str, pd.DataFrame]:
                     raise ValueError(f"no table rule for sample activity {a}")
                 R["MATDOC"].append(row)
     R["MAKT"] = [{"MATNR": m, "SPRAS": "E", "MAKTX": v[0]} for m, v in mats.items()]
+    # master data: each student's materials and BOMs (motorbike -> engine + parts, engine -> parts)
+    creator = {m: "BPRO-" + m.rsplit("-", 1)[-1] for m in mats}
+    for m in sorted({*mats, *(f"BPW-PARTS-{m.rsplit('-', 1)[-1]}" for m in mats)}):
+        R["MARA"].append({"MATNR": m, "ERNAM": creator.get(m, "BPRO-" + m.rsplit("-", 1)[-1]), "ERSDA": "2025-11-01", "MTART": "HALB"})
+    for i, m in enumerate(sorted(mats), 1):
+        suffix = m.rsplit("-", 1)[-1]
+        comps = [f"BPW-ENGINE-{suffix}", f"BPW-PARTS-{suffix}"] if m.startswith("BPW-MBIKE") else [f"BPW-PARTS-{suffix}"]
+        stlnr = f"{i:08d}"
+        R["MAST"].append({"MATNR": m, "WERKS": "DL00", "STLAN": "1", "STLNR": stlnr, "STLAL": "01", "ANDAT": "2025-11-01", "ANNAM": creator[m]})
+        R["STKO"].append({"STLTY": "M", "STLNR": stlnr, "STLAL": "01", "STKOZ": "1", "BMENG": "1", "ANDAT": "2025-11-01", "ANNAM": creator[m]})
+        for k, c in enumerate(comps, 1):
+            R["STPO"].append({"STLTY": "M", "STLNR": stlnr, "STLKN": str(k), "STPOZ": str(k), "IDNRK": c, "MENGE": "1", "POSTP": "L",
+                              "ANDAT": "2025-11-01", "ANNAM": creator[m]})
     R["MARC"] = [{"MATNR": m, "WERKS": "DL00", "EKGRP": v[1], "DISPO": v[2], "BESKZ": "E", "SOBSL": None} for m, v in mats.items()]
     return _frames(R)
 

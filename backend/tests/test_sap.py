@@ -218,7 +218,15 @@ def test_full_load_through_the_mock_gives_the_same_log_as_the_tables(key):
     mock = connectors.MockConnector(fr)
     tables, rows = liveload.extract(mock, t, None, {})
     assert set(tables) == set(liveload.source(t))
-    assert _cases_events(t, tables) == _cases_events(t, fr)
+    if key == "mto":
+        # the MTO load reads course users only (IDs with a hyphen): the sample INSTRUCTOR's case is not loaded
+        log = pipeline.run(t, tables)["log"]
+        assert not log.case_id.str.startswith("INSTRUCTOR").any()
+        full = pipeline.run(t, fr)["log"].drop_duplicates()
+        full = full[~full.case_id.str.startswith("INSTRUCTOR")]
+        assert _cases_events(t, tables) == (full.case_id.nunique(), len(full), full.activity.value_counts().to_dict())
+    else:
+        assert _cases_events(t, tables) == _cases_events(t, fr)
     assert all(where for tb, where in mock.calls)  # every read was filtered
 
 

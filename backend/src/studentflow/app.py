@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db
-from .api import conformance, datasets, kpis, mining, pipelines, rootcause, sap, selfcheck, students, uploads
+from .api import conformance, course, datasets, kpis, mining, pipelines, rootcause, sap, selfcheck, students, uploads
 
 app = FastAPI(title="StudentFlow", version="0.1.0")
 app.add_middleware(
@@ -29,6 +29,7 @@ app.include_router(pipelines.router)
 app.include_router(rootcause.router)
 app.include_router(selfcheck.router)
 app.include_router(sap.router)
+app.include_router(course.router)
 
 
 @app.on_event("startup")
