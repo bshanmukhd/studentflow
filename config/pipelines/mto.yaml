@@ -127,7 +127,9 @@ events:
     document: "{MBLNR}/{MJAHR}"
     document_type: Material document
 
-  - activity: "Create Production Order ({part})"
+  # The part comes from the material number, not its description: in a live client each student's material has
+  # its own text ("Engine 4V"), which would give every student their own activities.
+  - activity: "Create Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
     from: AUFK
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -138,7 +140,7 @@ events:
     document: "{AUFNR}"
     document_type: Production order
 
-  - activity: "Release Production Order ({part})"
+  - activity: "Release Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
     from: JCDS
     join:
       - { table: AUFK, match: { OBJNR: OBJNR }, columns: { AUFNR: order } }
@@ -151,7 +153,7 @@ events:
     document: "{order}"
     document_type: Production order
 
-  - activity: "Confirm Operation {VORNR} ({part})"
+  - activity: "Confirm Operation {VORNR} ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
     from: AFRU
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -163,7 +165,7 @@ events:
     document: "{AUFNR}/{VORNR}"
     document_type: Confirmation
 
-  - activity: "Goods Issue for Production ({part})"
+  - activity: "Goods Issue for Production ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
     from: MATDOC
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
@@ -175,7 +177,7 @@ events:
     document: "{MBLNR}/{MJAHR}"
     document_type: Material document
 
-  - activity: "Goods Receipt Production Order ({part})"
+  - activity: "Goods Receipt Production Order ({CASE WHEN part_material LIKE '%-ENGINE-%' THEN 'Engine' WHEN part_material LIKE '%-MBIKE-%' THEN 'Motorbike' ELSE part END})"
     from: MATDOC
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
