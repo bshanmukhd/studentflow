@@ -231,20 +231,19 @@ def get(cid: str) -> dict[str, Any]:
     return _row(r)
 
 
-PARAM_KEYS = ("ashost", "sysnr", "client", "user", "lang", "saprouter", "folder")
+PARAM_KEYS = ("ashost", "sysnr", "client", "user", "lang", "saprouter", "folder", "https_port", "hana_host", "hana_port", "schema")
+REQUIRED = {"rfc": ("ashost", "sysnr", "client", "user"), "soap": ("ashost", "https_port", "client", "user"),
+            "hana": ("hana_host", "hana_port", "schema", "client", "user"), "folder": ("folder",)}
 
 
 def save(c: dict[str, Any], cid: str | None = None) -> dict[str, Any]:
     kind = c.get("kind") or "rfc"
-    if kind not in ("rfc", "folder"):
-        raise LoadError("kind must be rfc or folder")
+    if kind not in REQUIRED:
+        raise LoadError("kind must be one of " + ", ".join(REQUIRED))
     params = {k: str(v).strip() for k, v in (c.get("params") or {}).items() if k in PARAM_KEYS and v not in (None, "")}
-    if kind == "rfc":
-        miss = [k for k in ("ashost", "sysnr", "client", "user") if not params.get(k)]
-        if miss:
-            raise LoadError("Missing: " + ", ".join(miss))
-    elif not params.get("folder"):
-        raise LoadError("Missing: folder")
+    miss = [k for k in REQUIRED[kind] if not params.get(k)]
+    if miss:
+        raise LoadError("Missing: " + ", ".join(miss))
     known = {x["id"] for x in pipeline.templates() if not x.get("error")}
     tids = [x for x in c.get("templates") or [] if x in known]
     sched = DEFAULT_SCHEDULE | (c.get("schedule") or {})
@@ -295,15 +294,19 @@ def set_password(cid: str, pw: str) -> None:
 
 
 def _env_password(cid: str) -> str | None:
-    name = f"SF_SAP_{cid.upper()}_PASSWD"
-    if os.environ.get(name):
-        return os.environ[name]
+    """SF_SAP_<ID>_PASSWD for this connection, else SAP_PASSWORD (the one shared by all connections): from the
+    environment or the repo's .env (git-ignored)."""
+    names = [f"SF_SAP_{cid.upper()}_PASSWD", "SAP_PASSWORD"]
     env = config.ROOT / ".env"
+    found: dict[str, str] = {}
     if env.exists():
         for line in env.read_text(encoding="utf-8").splitlines():
             k, _, v = line.partition("=")
-            if k.strip() == name and v.strip():
-                return v.strip().strip('"').strip("'")
+            if k.strip() in names and v.strip():
+                found[k.strip()] = v.strip().strip('"').strip("'")
+    for n in names:
+        if os.environ.get(n) or found.get(n):
+            return os.environ.get(n) or found[n]
     return None
 
 
@@ -322,6 +325,11 @@ def password(cid: str) -> str | None:
 def connector_for(c: dict[str, Any]) -> Any:
     if c["kind"] == "folder":
         return connectors.FolderConnector(c["params"]["folder"])
+    if c["kind"] == "soap":
+        return connectors.SoapConnector(c["params"], password(c["id"]))
+    if c["kind"] == "hana":
+        tables = {tb for tid in c["templates"] for tb in source(pipeline.get_template(tid))}
+        return connectors.HanaConnector(c["params"], password(c["id"]), tables)
     return connectors.RfcConnector(c["params"], password(c["id"]))
 
 

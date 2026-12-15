@@ -1,4 +1,4 @@
-"""SAP connections (live loads over RFC, or a watched folder): settings, tests, runs and status. Passwords go in,
+"""SAP connections (live loads over RFC, SOAP-RFC or HANA SQL, or a watched folder): settings, tests, runs and status. Passwords go in,
 never out: responses only say whether one is stored."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ def _view(c: dict[str, Any]) -> dict[str, Any]:
     last_ok = next((r for r in runs if r["status"] == "ok"), None)
     last_err = next((r for r in runs if r["status"] == "failed"), None)
     return {**{k: v for k, v in c.items() if k != "state"}, "datasets": {k: v.get("dataset_id") for k, v in (c.get("state") or {}).items()},
-            "has_password": bool(liveload.password(c["id"])) if c["kind"] == "rfc" else None,
+            "has_password": bool(liveload.password(c["id"])) if c["kind"] != "folder" else None,
             "last_success": last_ok, "last_error": last_err if last_err and (not last_ok or last_err["started"] > last_ok["started"]) else None,
             "next_run": liveload.next_run(c), "hwm": liveload.hwms(c["id"])}
 

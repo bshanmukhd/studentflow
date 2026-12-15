@@ -1,7 +1,9 @@
-"""Where raw SAP tables come from: a live system over RFC, a folder of SE16N exports, or recorded frames (tests).
+"""Where raw SAP tables come from: a live system (RFC with the SDK, SOAP-RFC over HTTPS, or HANA SQL), a folder of
+SE16N exports, or recorded frames (tests).
 
-Read-only by construction: the RFC connector can call only the function modules in ALLOWED_FMS, and every call goes
-through `RfcConnector.call`, which checks the list first. There is no write path (no BAPI, no batch input).
+Read-only by construction: the RFC and SOAP connectors can call only the function modules in ALLOWED_FMS, and every call goes
+through `RfcConnector.call`, which checks the list first. The HANA connector sends only SELECT statements, bound to
+the client. There is no write path (no BAPI, no batch input, no DML).
 """
 
 from __future__ import annotations
@@ -249,6 +251,287 @@ def _map_error(e: Exception, where: str, table: str | None = None) -> ConnectorE
     if key == "DATA_BUFFER_EXCEEDED":
         return ConnectorError("data", f"Table {table}: a row is longer than RFC_READ_TABLE allows.")
     return ConnectorError("data", f"SAP error in {where}: {key or name} {msg[:200]}".strip())
+
+
+# --------------------------------------------------------------------------- live SAP over HTTPS (SOAP-RFC, no SDK)
+
+
+class SoapError(Exception):
+    """Shaped like a PyRFC error (`key`, `message`) so _map_error handles both."""
+
+    def __init__(self, key: str, message: str):
+        super().__init__(message)
+        self.key, self.message = key, message
+
+
+class LogonError(SoapError):
+    pass
+
+
+class CommunicationError(SoapError):
+    pass
+
+
+# tables an FM returns: SOAP-RFC only sends back tables that were passed in, so pass them empty
+_SOAP_RETURNS = {"RFC_READ_TABLE": ("DATA", "FIELDS"), "DDIF_FIELDINFO_GET": ("DFIES_TAB",)}
+
+
+def soap_envelope(fm: str, params: dict[str, Any]) -> bytes:
+    from xml.sax.saxutils import escape
+
+    def val(name: str, v: Any) -> str:
+        if isinstance(v, list):
+            return f"<{name}>" + "".join("<item>" + "".join(val(k, x) for k, x in r.items()) + "</item>" for r in v) + f"</{name}>"
+        if isinstance(v, dict):
+            return f"<{name}>" + "".join(val(k, x) for k, x in v.items()) + f"</{name}>"
+        return f"<{name}>{escape(str(v))}</{name}>"
+
+    body = "".join(val(k, v) for k, v in params.items())
+    body += "".join(f"<{t}/>" for t in _SOAP_RETURNS.get(fm, ()) if t not in params)
+    return ('<?xml version="1.0" encoding="utf-8"?><soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/">'
+            f'<soap-env:Body><urn:{fm} xmlns:urn="urn:sap-com:document:sap:rfc:functions">{body}</urn:{fm}>'
+            "</soap-env:Body></soap-env:Envelope>").encode()
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1].rsplit(":", 1)[-1]
+
+
+def _xml_value(el: Any) -> Any:
+    kids = list(el)
+    if not kids:
+        return el.text or ""
+    if all(_local(k.tag) == "item" for k in kids):
+        return [_xml_value(k) if len(k) else {} for k in kids]
+    return {_local(k.tag): _xml_value(k) for k in kids}
+
+
+def soap_parse(xml: bytes) -> dict[str, Any]:
+    """The `<FM>.Response` element as a dict like PyRFC returns; a SOAP fault becomes a SoapError with SAP's
+    exception name (e.g. NOT_AUTHORIZED) as key."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring(xml)
+    body = next((e for e in root.iter() if _local(e.tag) == "Body"), None)
+    if body is None or not len(body):
+        raise SoapError("BAD_RESPONSE", "The SAP system did not answer with a SOAP message.")
+    first = body[0]
+    if _local(first.tag) == "Fault":
+        name = next((e.text for e in first.iter() if _local(e.tag) == "Name" and e.text), None)
+        text = next((e.text for e in first.iter() if _local(e.tag) in ("Text", "faultstring") and e.text), "")
+        raise SoapError((name or text or "SOAP_FAULT").strip(), text.strip())
+    out = _xml_value(first)
+    return out if isinstance(out, dict) else {}
+
+
+class _SoapSession:
+    """One HTTPS POST per call to /sap/bc/soap/rfc with basic auth. Stateless, like the RFC connector's calls."""
+
+    def __init__(self, url: str, user: str, password: str, timeout: int = 120):
+        import base64
+
+        self.url, self.timeout = url, timeout
+        self._auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+
+    def call(self, fm: str, **kw: Any) -> dict[str, Any]:
+        import urllib.error
+        import urllib.request
+
+        req = urllib.request.Request(self.url, data=soap_envelope(fm, kw), method="POST", headers={
+            "Content-Type": "text/xml; charset=utf-8", "SOAPAction": f"urn:sap-com:document:sap:rfc:functions:{fm}",
+            "Authorization": self._auth})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return soap_parse(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                raise LogonError("LOGON", "HTTP 401") from None
+            if e.code == 403:
+                raise SoapError("NO_AUTHORITY", "HTTP 403: this user may not use the SOAP-RFC service (/sap/bc/soap/rfc)") from None
+            if e.code == 404:
+                raise SoapError("SERVICE_INACTIVE", "HTTP 404: /sap/bc/soap/rfc is not active (transaction SICF)") from None
+            if e.code == 500:
+                return soap_parse(e.read())  # SOAP faults come back as HTTP 500
+            raise CommunicationError("COMMUNICATION", f"HTTP {e.code}") from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            raise CommunicationError("COMMUNICATION", str(getattr(e, "reason", e))) from None
+
+
+class SoapConnector(RfcConnector):
+    """The RFC connector over HTTPS instead of the SDK: same allow list, limits, batching and conversion."""
+
+    def __init__(self, params: dict[str, str], password: str | None, retries: int = 3, conn: Any = None):
+        super().__init__(params, password, retries, conn)
+        self.params["https_port"] = str(params.get("https_port") or "443")
+
+    def _connection(self) -> Any:
+        if self._conn is None:
+            if not self._password:
+                raise ConnectorError("config", "No password is stored for this connection.")
+            from urllib.parse import urlencode
+
+            p = self.params
+            q = urlencode({"sap-client": p.get("client", ""), "sap-language": p.get("lang") or "EN"})
+            self._conn = _SoapSession(f"https://{p.get('ashost')}:{p['https_port']}/sap/bc/soap/rfc?{q}", p.get("user", ""), self._password)
+        return self._conn
+
+
+# --------------------------------------------------------------------------- live SAP over HANA SQL (hdbcli)
+
+
+HANA_META = frozenset({"DD03L", "DD02L", "T000"})  # cross-client dictionary reads; T000 only for the logon test
+_SQL_TOKEN = re.compile(r"'(?:[^']|'')*'|<=|>=|<>|!=|[=<>(),]|[A-Za-z_][A-Za-z0-9_/]*|\S")
+_SQL_WORDS = {"AND", "OR", "NOT", "IN", "LIKE", "IS", "NULL", "BETWEEN"}
+_SQL_OPS = {"=", "<>", "!=", "<", ">", "<=", ">=", "(", ")", ","}
+
+
+def hana_where(conditions: list[str], columns: set[str]) -> tuple[str, list[str]]:
+    """The template's filter conditions as SQL with every literal a bind parameter. Only known column names,
+    comparison operators and quoted literals are accepted: anything else is refused, never passed to HANA."""
+    sql: list[str] = []
+    binds: list[str] = []
+    for i, c in enumerate(conditions):
+        if i:
+            sql.append("AND")
+        sql.append("(")
+        for tok in _SQL_TOKEN.findall(c):
+            up = tok.upper()
+            if tok.startswith("'"):
+                sql.append("?")
+                binds.append(tok[1:-1].replace("''", "'"))
+            elif up in _SQL_WORDS or tok in _SQL_OPS:
+                sql.append(up)
+            elif up in columns:
+                sql.append(_q(up))
+            else:
+                raise ConnectorError("data", f"Filter token {tok[:20]!r} is not allowed in a HANA query")
+        sql.append(")")
+    return " ".join(sql), binds
+
+
+class HanaConnector:
+    """Live access with SQL on the SAP HANA database (hdbcli). SELECT only, every query bound to the client
+    (MANDT = ?), only the tables in `tables`. S/4 compatibility views (BSAK, BSAD, ...) are read from their
+    replacement object (DD02L-VIEWREF), because the database table behind the old name is empty in S/4."""
+
+    def __init__(self, params: dict[str, str], password: str | None, tables: set[str] | None = None, conn: Any = None):
+        self.params = {k: v for k, v in params.items() if k in ("hana_host", "hana_port", "schema", "client", "user") and v}
+        self._password = password
+        self._conn = conn  # tests inject a fake DB-API connection
+        self.tables = set(tables) if tables is not None else None
+        self._info: dict[str, dict[str, str]] = {}
+        self._source: dict[str, str] = {}
+        self.queries: list[tuple[str, list[Any]]] = []
+
+    def _connection(self) -> Any:
+        if self._conn is None:
+            try:
+                from hdbcli import dbapi
+            except Exception:  # noqa: BLE001
+                raise ConnectorError("sdk", "The SAP HANA client (hdbcli) is not installed. Run `make install`.") from None
+            if not self._password:
+                raise ConnectorError("config", "No password is stored for this connection.")
+            p = self.params
+            try:
+                self._conn = dbapi.connect(address=p.get("hana_host"), port=int(p.get("hana_port") or 30015), user=p.get("user"),
+                                           password=self._password, encrypt=True, sslValidateCertificate=True)
+            except Exception as e:  # noqa: BLE001
+                raise _hana_error(e) from None
+        return self._conn
+
+    def _select(self, sql: str, binds: list[Any], chunk_size: int = 10_000) -> Iterator[list[tuple]]:
+        if not sql.startswith("SELECT ") or ";" in sql:
+            raise ConnectorError("not_allowed", "Only single SELECT statements are allowed on HANA.")
+        self.queries.append((sql, list(binds)))
+        cur = self._connection().cursor()
+        try:
+            try:
+                cur.execute(sql, binds)
+            except Exception as e:  # noqa: BLE001
+                raise _hana_error(e) from None
+            while True:
+                rows = cur.fetchmany(chunk_size)
+                if not rows:
+                    break
+                yield rows
+                if len(rows) < chunk_size:
+                    break
+        finally:
+            cur.close()
+
+    def _rows(self, sql: str, binds: list[Any]) -> list[tuple]:
+        return [r for chunk in self._select(sql, binds) for r in chunk]
+
+    def _obj(self, table: str) -> str:
+        return f"{_q(self.params.get('schema', ''))}.{_q(table)}"
+
+    def test(self) -> dict[str, Any]:
+        client = self.params.get("client", "")
+        if not self._rows(f"SELECT \"MANDT\" FROM {self._obj('T000')} WHERE \"MANDT\" = ?", [client]):
+            raise ConnectorError("config", f"Client {client} does not exist in schema {self.params.get('schema')}.")
+        return {"ok": True, "system_id": f"HANA {self.params.get('schema')}", "release": "", "client": client,
+                "host": self.params.get("hana_host"), "timezone": ""}
+
+    def field_info(self, table: str) -> dict[str, str]:
+        """Field -> ABAP data type (DATS, TIMS, CHAR, ...), from the ABAP dictionary."""
+        self._check_table(table)
+        if table not in self._info:
+            rows = self._rows(f"SELECT FIELDNAME, DATATYPE FROM {self._obj('DD03L')} WHERE TABNAME = ? AND AS4LOCAL = 'A'", [table])
+            if not rows:
+                raise ConnectorError("data", f"Table {table} does not exist in this system.")
+            self._info[table] = {str(f): str(t) for f, t in rows if not str(f).startswith(".")}
+        return self._info[table]
+
+    def source_of(self, table: str) -> str:
+        if table not in self._source:
+            try:
+                rows = self._rows(f"SELECT VIEWREF FROM {self._obj('DD02L')} WHERE TABNAME = ? AND AS4LOCAL = 'A'", [table])
+            except ConnectorError:
+                rows = []  # no VIEWREF column (not S/4): read the table itself
+            ref = str(rows[0][0] or "").strip() if rows else ""
+            self._source[table] = ref or table
+        return self._source[table]
+
+    def _check_table(self, table: str) -> None:
+        if not re.fullmatch(r"[A-Z0-9_/]+", table) or (self.tables is not None and table not in self.tables):
+            raise ConnectorError("not_allowed", f"Table {table} is not one of the template tables.")
+
+    def read_table(self, table: str, fields: list[str], where: list[str], key: list[str],
+                   chunk_size: int = 10_000) -> Iterator[pd.DataFrame]:
+        info = self.field_info(table)
+        cols = list(dict.fromkeys([*key, *fields]))
+        missing = [f for f in cols if f not in info]
+        if missing:
+            raise ConnectorError("data", f"Table {table} has no field {', '.join(missing)}")
+        if "MANDT" not in info:
+            raise ConnectorError("not_allowed", f"Table {table} has no client field; it is not read over HANA.")
+        cond, binds = hana_where(where, set(info))
+        sql = (f"SELECT {', '.join(_q(c) for c in cols)} FROM {self._obj(self.source_of(table))} WHERE \"MANDT\" = ?"
+               + (f" AND {cond}" if cond else ""))
+        empty = True
+        for rows in self._select(sql, [self.params.get("client", ""), *binds], chunk_size):
+            empty = False
+            df = pd.DataFrame([["" if v is None else str(v) for v in r] for r in rows], columns=cols, dtype="string")
+            for c in cols:
+                df[c] = convert(df[c], info[c])
+            yield df
+        if empty:
+            yield pd.DataFrame({c: pd.Series(dtype="string") for c in cols})
+
+
+def _hana_error(e: Exception) -> ConnectorError:
+    code = getattr(e, "errorcode", None)
+    text = str(getattr(e, "errortext", "") or e)[:200]
+    if code in (10, 414, 663):  # authentication failed / user locked / password expired
+        return ConnectorError("logon", "HANA logon failed: check user and password. CAE-style SAP users are often "
+                                       "application users without a database login.")
+    if code == 258:  # insufficient privilege
+        return ConnectorError("authorization", "No SELECT privilege on this schema or table (HANA error 258).")
+    if code in (259, 260):  # invalid table / column name
+        return ConnectorError("data", f"HANA: {text}")
+    if code in (-10709, -10807, 10709) or "connect" in text.lower():
+        return ConnectorError("network", "Cannot reach the HANA database (host, port, VPN). " + text)
+    return ConnectorError("data", f"HANA error {code}: {text}".strip())
 
 
 # --------------------------------------------------------------------------- frames: folder exports and test fixtures

@@ -18,6 +18,25 @@ Any other function module raises an error before anything is sent to SAP. A test
 `backend/tests/test_sap.py::test_only_allow_listed_function_modules_can_be_called`. The code contains no BAPI, no
 batch input and no RFC call that writes.
 
+### Three routes
+
+Pick the route per connection under **Data → SAP connections → Source**. Loads, delta, schedule, table check and the
+event log are the same for all three; a folder of SE16N exports stays available as a fallback.
+
+| Route | Needs | Read-only because |
+|---|---|---|
+| **SAP over RFC** | the SAP NW RFC SDK and PyRFC (section 1); application server, system number | only the four function modules above |
+| **SAP over HTTPS (SOAP-RFC)** | no SDK; the HTTPS port, and the ICF service `/sap/bc/soap/rfc` active (SICF) | the same four function modules, sent as SOAP over HTTPS with basic auth |
+| **SAP HANA database (SQL)** | a HANA *database* user with SELECT on the SAP schema; HANA host, SQL port, schema (e.g. `SAPHANADB`) | only `SELECT`, every query bound to the client (`MANDT = ?`), every filter value a bind parameter, only the template tables |
+
+HANA notes: field types come from the ABAP dictionary (`DD03L`). S/4 compatibility views such as `BSAK` and `BSAD` are
+read from their replacement object (`DD02L-VIEWREF`), because the database table behind the old name is empty in
+S/4HANA. SAP application users (like a course's `CAE-…` user) usually have no database login; then HANA logon fails
+and RFC or HTTPS is the route to use.
+
+The password for any route is entered once in the form (stored in the system keyring) or set in `.env` as
+`SF_SAP_<ID>_PASSWD` or, shared by all connections, `SAP_PASSWORD`. See `.env.example`.
+
 ## 1. Install the SAP NW RFC SDK and PyRFC
 
 The app installs and runs without the SDK. Without it, only **folder connections** work: a folder that receives

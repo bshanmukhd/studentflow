@@ -9,7 +9,7 @@ import { useI18n } from '../lib/i18n'
 type Schedule = { enabled: boolean; interval_min: number; days: number[]; from: string; to: string; weekly_full: { enabled: boolean; day: number; time: string } }
 type Run = { id: string; template: string; kind: 'full' | 'delta'; started: string; ended: string | null; status: 'ok' | 'failed'; rows: Record<string, number>; diff: Record<string, { before: number | null; after: number }>; error: string | null }
 type Conn = {
-  id: string; name: string; kind: 'rfc' | 'folder'; params: Record<string, string>; templates: string[]; schedule: Schedule; overlap_days: number
+  id: string; name: string; kind: 'rfc' | 'soap' | 'hana' | 'folder'; params: Record<string, string>; templates: string[]; schedule: Schedule; overlap_days: number
   has_password: boolean | null; last_success: Run | null; last_error: Run | null; next_run: string | null
   hwm: { template: string; table: string; value: string; tz: string }[]; datasets: Record<string, string>
 }
@@ -17,7 +17,12 @@ type TestResult = { ok: boolean; error?: string; system_id?: string; release?: s
 type Check = { template: string; table: string; ok: boolean; error?: string }
 type Template = { id: string; name: { en: string; de: string } }
 
-const RFC_FIELDS = ['ashost', 'sysnr', 'client', 'user', 'lang', 'saprouter'] as const
+const FIELDS: Record<Exclude<Conn['kind'], 'folder'>, string[]> = {
+  rfc: ['ashost', 'sysnr', 'client', 'user', 'lang', 'saprouter'],
+  soap: ['ashost', 'https_port', 'client', 'user', 'lang'],
+  hana: ['hana_host', 'hana_port', 'schema', 'client', 'user'],
+}
+const OPTIONAL = ['lang', 'saprouter']
 const NEW: Omit<Conn, 'id' | 'has_password' | 'last_success' | 'last_error' | 'next_run' | 'hwm' | 'datasets'> = {
   name: '', kind: 'rfc', params: { lang: 'EN' }, templates: [], overlap_days: 1,
   schedule: { enabled: false, interval_min: 15, days: [0, 1, 2, 3, 4], from: '07:00', to: '20:00', weekly_full: { enabled: false, day: 6, time: '03:00' } },
@@ -71,15 +76,17 @@ function ConnForm({ initial, id, onDone }: { initial: typeof NEW; id?: string; o
           <Field label={t('live.kind')}>
             <select className={inputCls} value={c.kind} onChange={(e) => setC({ ...c, kind: e.target.value as Conn['kind'] })}>
               <option value="rfc">{t('live.kind.rfc')}</option>
+              <option value="soap">{t('live.kind.soap')}</option>
+              <option value="hana">{t('live.kind.hana')}</option>
               <option value="folder">{t('live.kind.folder')}</option>
             </select>
           </Field>
         </div>
-        {c.kind === 'rfc' ? (
+        {c.kind !== 'folder' ? (
           <div className="flex flex-wrap gap-3">
-            {RFC_FIELDS.map((k) => (
+            {FIELDS[c.kind].map((k) => (
               <Field key={k} label={t(`live.p.${k}`)}>
-                <input className={inputCls} value={c.params[k] ?? ''} required={!['lang', 'saprouter'].includes(k)} onChange={(e) => set(k, e.target.value)} />
+                <input className={inputCls} value={c.params[k] ?? ''} required={!OPTIONAL.includes(k)} onChange={(e) => set(k, e.target.value)} />
               </Field>
             ))}
             <Field label={t('live.p.passwd')} hint={id ? t('live.passwordKeep') : t('live.passwordWhere')}>
@@ -143,7 +150,7 @@ function ConnCard({ c }: { c: Conn }) {
 
   const last = c.last_success
   const secs = (r: Run) => (r.ended ? (new Date(r.ended).getTime() - new Date(r.started).getTime()) / 1000 : null)
-  const where = c.kind === 'rfc' ? `${c.params.ashost} · ${t('live.p.client')} ${c.params.client} · ${c.params.user}` : c.params.folder
+  const where = c.kind === 'folder' ? c.params.folder : `${t(`live.kind.${c.kind}`)} · ${c.kind === 'hana' ? `${c.params.hana_host} · ${c.params.schema}` : c.params.ashost} · ${t('live.p.client')} ${c.params.client} · ${c.params.user}`
   return (
     <Card
       title={<span className="flex items-center gap-2"><Plug size={16} aria-hidden />{c.name}</span>}
@@ -154,7 +161,7 @@ function ConnCard({ c }: { c: Conn }) {
       </>}
     >
       <div className="flex flex-col gap-3" data-testid="conn-card">
-        <p className="text-[0.92em] text-muted">{where} · ID {c.id}{c.kind === 'rfc' && !c.has_password && <> · <span className="text-warn">{t('live.noPassword')}</span></>}</p>
+        <p className="text-[0.92em] text-muted">{where} · ID {c.id}{c.kind !== 'folder' && !c.has_password && <> · <span className="text-warn">{t('live.noPassword')}</span></>}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" icon={<Plug size={14} aria-hidden />} onClick={() => test.mutate()} disabled={test.isPending}>{t('live.test')}</Button>
           <Button size="sm" icon={<ShieldCheck size={14} aria-hidden />} onClick={() => auth.mutate()} disabled={auth.isPending}>{t('live.authCheck')}</Button>
