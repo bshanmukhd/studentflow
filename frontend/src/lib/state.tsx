@@ -40,7 +40,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [dsId, setDsId] = useState<string | null>(() => params.get('ds') || localStorage.getItem('sf-dataset'))
   const qc = useQueryClient()
 
-  const dsQuery = useQuery({ queryKey: ['datasets'], queryFn: () => api.get<Dataset[]>('/api/datasets') })
+  // polled: live SAP loads (manual or scheduled) add datasets while the app is open
+  const dsQuery = useQuery({ queryKey: ['datasets'], queryFn: () => api.get<Dataset[]>('/api/datasets'), refetchInterval: 30_000 })
   const datasets = useMemo(() => dsQuery.data ?? [], [dsQuery.data])
   const dataset = datasets.find((d) => d.id === dsId) ?? datasets[0] ?? null
 
