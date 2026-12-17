@@ -34,7 +34,7 @@ tables:
   AFVC: { label: "Operations of the production orders" }
   CRHD: { label: "Work center names" }
   JEST: { label: "Current order status" }
-  AFRU: { label: "Order confirmations" }
+  AFRU: { label: "Order confirmations", optional_columns: [STZHL] }
   MATDOC: { label: "Material documents (goods movements)" }
   LIKP: { label: "Delivery headers" }
   LIPS: { label: "Delivery items" }
@@ -184,7 +184,7 @@ events:
     join:
       - { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } }
       - { table: MAKT, match: { MATNR: part_material }, columns: { MAKTX: part } }
-    where: "STOKZ IS NULL"                        # not cancelled
+    where: "STOKZ IS NULL AND ltrim(coalesce(STZHL, ''), '0') = ''"   # not cancelled, and not the row that cancels another one
     match: { AUFNR: production_order }
     time: { date: ERSDA, time: ERZET }
     user: ERNAM
@@ -372,8 +372,8 @@ source:
       key: [RUECK, RMZHL]
       fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ, STZHL, AUERU, LMNGA, XMNGA, MEINH]
       where_from: { AUFNR: AFPO.AUFNR }
+      reread: true        # cancelling sets STOKZ on the old row without a new date
       optional: true
-      delta: { fields: [ERSDA, ERZET], tz: system }
     MATDOC:
       key: [MBLNR, MJAHR, ZEILE]
       fields: [MATNR, BWART, SHKZG, WERKS, LGORT, MENGE, MEINS, AUFNR, EBELN, EBELP, KDAUF, KDPOS, VBELN_IM, SMBLN, SJAHR, SMBLP,

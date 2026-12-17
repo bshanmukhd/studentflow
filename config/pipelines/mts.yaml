@@ -27,7 +27,7 @@ tables:
   MAKT: { label: "Material descriptions" }
   JCDS: { label: "Status changes (release, delivery, technical completion)" }
   JEST: { label: "Current object status (when JCDS is incomplete)" }
-  AFRU: { label: "Order confirmations" }
+  AFRU: { label: "Order confirmations", optional_columns: [STZHL] }
   MATDOC: { label: "Material documents (goods issue and receipt)" }
   MSEG: { label: "Material document items (instead of MATDOC)" }
   BKPF: { label: "Accounting document headers (posting date of MSEG documents)" }
@@ -106,7 +106,7 @@ events:
 
   - activity: "Confirm Operation {VORNR}"
     from: AFRU
-    where: "STOKZ IS NULL AND VORNR IS NOT NULL"
+    where: "STOKZ IS NULL AND ltrim(coalesce(STZHL, ''), '0') = '' AND VORNR IS NOT NULL"
     match: { AUFNR: order }
     time: { date: ERSDA, time: ERZET, time_fallback: "23:59:56" }
     user: ERNAM
@@ -115,7 +115,7 @@ events:
 
   - activity: Confirm Production Order            # order-level confirmation (CO15): no operation number
     from: AFRU
-    where: "STOKZ IS NULL AND VORNR IS NULL"
+    where: "STOKZ IS NULL AND ltrim(coalesce(STZHL, ''), '0') = '' AND VORNR IS NULL"
     match: { AUFNR: order }
     time: { date: ERSDA, time: ERZET, time_fallback: "23:59:56" }
     user: ERNAM
@@ -235,9 +235,9 @@ source:
       where_from: { OBJNR: AUFK.OBJNR }
     AFRU:
       key: [RUECK, RMZHL]
-      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ]
+      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ, STZHL]
       where_from: { AUFNR: AUFK.AUFNR }
-      delta: { fields: [ERSDA, ERZET], tz: system }
+      reread: true        # cancelling sets STOKZ on the old row without a new date
     MATDOC:
       key: [MBLNR, MJAHR, ZEILE]
       fields: [AUFNR, BWART, MATNR, CPUDT, CPUTM, USNAM]

@@ -125,7 +125,8 @@ Rules:
 
 - Every table needs `key` and `fields`. Only these fields are read; there is never a `SELECT *`.
 - Every table needs a `where` filter, a `where_from` filter, or both. A table without one is refused with an error.
-- `reread: true` reads a table without delta fields again on every run (JEST: an order's status changes without a date).
+- `reread: true` reads a table without delta fields again on every run (JEST and AFRU: an order's
+  status changes and confirmations are cancelled without a new date).
 - `optional: true` lets the run go on when the table cannot be read, e.g. without access to AFVC. The course pages then
   name the missing table; once access is there, the next run reads it in full.
 - When a template asks for more fields than a table was loaded with, the next run reads that table in full again.
@@ -158,7 +159,7 @@ Rules:
   `tz: system`).
 - **New anchors bring their dependants.** For example, a new PO gets its EKKO, EKBE, CDHDR, BSAK and LFA1 rows in the
   same run.
-- **Changed old documents.** A new EKBE, CDHDR, MATDOC, JCDS or AFRU row for an older document makes the run re-read
+- **Changed old documents.** A new EKBE, CDHDR, MATDOC or JCDS row for an older document makes the run re-read
   that document's anchor and parent rows. Examples: a reversed goods receipt, or a deletion flag set on an old PO.
 - **Full reload.** Use the button or the weekly schedule. It reads everything again and shows row counts before and
   after, per table.

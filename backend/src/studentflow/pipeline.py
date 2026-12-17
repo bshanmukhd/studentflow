@@ -355,6 +355,9 @@ def run(template: dict[str, Any], frames: dict[str, pd.DataFrame]) -> dict[str, 
     validate(t)
     con = duckdb.connect()
     con.execute(MACROS)
+    for n, v in (t.get("tables") or {}).items():  # columns an export may lack: empty instead of an error
+        if n in frames and (lacking := [c for c in (v or {}).get("optional_columns", []) if c not in frames[n]]):
+            frames = {**frames, n: frames[n].assign(**{c: pd.Series(dtype="string") for c in lacking})}
     for n, df in frames.items():
         con.register(n.upper(), df)
     r = Run(t, con, {n.upper() for n in frames}, {n.upper(): list(df.columns) for n, df in frames.items()})

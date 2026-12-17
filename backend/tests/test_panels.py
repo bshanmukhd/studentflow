@@ -97,6 +97,15 @@ def test_a_cancellation_row_is_not_a_final_confirmation(tables):
     assert next(s for s in a["steps"] if s["id"] == "confirm")["state"] == "missing"
 
 
+def test_the_event_log_leaves_out_cancelled_confirmations_and_their_cancellation_rows(tables):
+    from studentflow import pipeline
+
+    log = pipeline.run(pipeline.get_template("mto"), tables)["log"]
+    n = lambda user, op: len(log[(log.student == user) & (log.activity == f"Confirm Operation {op} (Motorbike)")])
+    assert (n("BPRO-13", "0010"), n("BPRO-13", "0020")) == (1, 0)  # cancelled, not confirmed again
+    assert n("BPRO-07", "0020") == 1  # cancelled, then confirmed again
+
+
 def test_a_run_without_production_orders(result):
     a = _att(result, "BPRO-13", "project")
     assert a["operations"] == {"orders": [], "done": 0, "total": 0}

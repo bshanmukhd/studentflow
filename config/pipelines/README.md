@@ -28,6 +28,7 @@ output_timezone: Europe/Berlin
 tables:                      # every table the template reads
   EKPO: { required: true, label: "Purchasing document items" }
   EBAN: { label: "Purchase requisitions" }     # optional: its events are skipped with a warning
+  AFRU: { label: "Confirmations", optional_columns: [STZHL] }   # empty when an export lacks the column
 
 case: ...
 checks: [...]
@@ -69,7 +70,7 @@ events:
   - activity: "Confirm Operation {VORNR} ({part})"   # fixed text or {COLUMN} placeholders
     from: AFRU
     join: [ { table: AFPO, match: { AUFNR: AUFNR }, columns: { MATNR: part_material } } ]
-    where: "STOKZ IS NULL"
+    where: "STOKZ IS NULL AND ltrim(coalesce(STZHL, ''), '0') = ''"
     match: { AUFNR: production_order }               # link rows to cases
     otherwise:                                       # rows left unmatched: same key, latest case started before
       match: { ERNAM: student }
