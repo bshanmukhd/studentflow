@@ -203,6 +203,8 @@ def _fixtures(key: str) -> dict[str, pd.DataFrame]:
         for item, head in (("LIPS", "LIKP"), ("VBRP", "VBRK")):
             dates = fr[head].set_index("VBELN")[["ERDAT", "ERZET"]]
             fr[item] = fr[item].join(dates, on="VBELN")
+        for name, src in liveload.source(pipeline.get_template("mto")).items():  # fields and tables the sample leaves out
+            fr[name] = fr.get(name, pd.DataFrame()).reindex(columns=list(dict.fromkeys([*fr.get(name, pd.DataFrame()).columns, *src["key"], *src["fields"]]))).astype("string")
     return fr
 
 
@@ -279,6 +281,48 @@ def test_delta_reads_since_the_high_water_mark_minus_overlap_and_picks_up_change
     ekbe_reads = [w for tb, w in mock.calls if tb == "EKBE"]
     since = (pd.Timestamp(hwm["EKBE"][:10]) - pd.Timedelta(days=1)).date().isoformat()
     assert any(f"DATE '{since}'" in " ".join(w) for w in ekbe_reads)  # high-water mark minus one day of overlap
+
+
+class _Denying(connectors.MockConnector):
+    denied: set = set()
+
+    def read_table(self, table, *a, **kw):
+        if table in self.denied:
+            raise ConnectorError("authorization", f"No authorization for table {table} (S_TABU_NAM).")
+        return super().read_table(table, *a, **kw)
+
+
+def test_an_optional_table_without_access_is_left_out_and_read_in_full_later():
+    t = pipeline.get_template("mto")
+    fr = _fixtures("mto")
+    orders = fr["AUFK"].AUFNR[fr["AUFK"].ERNAM.str.contains("-")]
+    fr["AFKO"] = pd.DataFrame({"AUFNR": orders, "AUFPL": orders}, dtype="string")
+    fr["AFVC"] = pd.DataFrame({"AUFPL": orders, "APLZL": "1", "VORNR": "0010"}, dtype="string").reindex(columns=["AUFPL", "APLZL", "VORNR", "LTXA1", "ARBID", "RUECK", "STEUS", "LOEKZ"])
+    c = _Denying(fr)
+    c.denied = {"AFVC"}
+    denied = {}
+    tables, _ = liveload.extract(c, t, None, {}, denied=denied)
+    assert list(denied) == ["AFVC"] and "AFVC" not in tables and len(tables["AFKO"]) == len(orders)
+    c.denied = set()  # access granted: the next delta run reads the whole table, not only new orders
+    tables, _ = liveload.extract(c, t, tables, {}, denied=(denied := {}))
+    assert not denied and len(tables["AFVC"]) == len(orders)
+    c.denied = {"VBAK"}  # a table that is not optional still fails the run
+    with pytest.raises(ConnectorError):
+        liveload.extract(c, t, None, {})
+
+
+def test_a_table_loaded_with_fewer_fields_is_read_again_in_full_and_status_is_always_reread():
+    t = pipeline.get_template("mto")
+    fr = _fixtures("mto")
+    obj = fr["AUFK"].OBJNR[fr["AUFK"].ERNAM.str.contains("-")]
+    fr["JEST"] = pd.DataFrame({"OBJNR": obj, "STAT": "I0002", "INACT": None}, dtype="string")
+    tables, _ = liveload.extract(connectors.MockConnector(fr), t, None, {})
+    hwm = {tb: h for tb, s in liveload.source(t).items() if (h := liveload.hwm_of(tables[tb], s))}
+    old = {**tables, "MATDOC": tables["MATDOC"].drop(columns=["MENGE"])}
+    fr["JEST"].loc[:, "INACT"] = "X"
+    again, rows = liveload.extract(connectors.MockConnector(fr), t, old, hwm)
+    assert rows["MATDOC"] == len(tables["MATDOC"]) and "MENGE" in again["MATDOC"]
+    assert (again["JEST"].INACT == "X").all() and len(again["JEST"]) == len(tables["JEST"])
 
 
 def test_utc_and_system_time_marks_stay_in_their_own_zone():

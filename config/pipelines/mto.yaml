@@ -30,6 +30,10 @@ tables:
   AUFK: { label: "Order master (production orders)" }
   AFPO: { label: "Production order items (material, sales order)" }
   JCDS: { label: "Status changes (release)" }
+  AFKO: { label: "Order headers (routing number)" }
+  AFVC: { label: "Operations of the production orders" }
+  CRHD: { label: "Work center names" }
+  JEST: { label: "Current order status" }
   AFRU: { label: "Order confirmations" }
   MATDOC: { label: "Material documents (goods movements)" }
   LIKP: { label: "Delivery headers" }
@@ -333,8 +337,32 @@ source:
       delta: { fields: [ERDAT, ERFZEIT], tz: system }
     AFPO:
       key: [AUFNR, POSNR]
-      fields: [MATNR, KDAUF]
+      fields: [MATNR, KDAUF, PSMNG, MEINS]
       where_from: { AUFNR: AUFK.AUFNR }
+    # optional: without read access the load goes on and the course view names the missing table
+    AFKO:
+      key: [AUFNR]
+      fields: [AUFPL]
+      where_from: { AUFNR: AUFK.AUFNR }
+      optional: true
+    AFVC:      # shortcut: an operation added to an order that is already loaded needs a full reload
+      key: [AUFPL, APLZL]
+      fields: [VORNR, LTXA1, ARBID, RUECK, STEUS, LOEKZ]
+      where_from: { AUFPL: AFKO.AUFPL }
+      optional: true
+    CRHD:
+      key: [OBJTY, OBJID]
+      fields: [ARBPL]
+      where: ["OBJTY = 'A'"]
+      where_from: { OBJID: AFVC.ARBID }
+      optional: true
+    JEST:      # I0002 REL, I0009 CNF, I0010 PCNF, I0012 DLV, I0045 TECO; client 101 writes no JCDS history for orders
+      key: [OBJNR, STAT]
+      fields: [INACT]
+      where: ["STAT IN ('I0002', 'I0009', 'I0010', 'I0012', 'I0045')"]
+      where_from: { OBJNR: AUFK.OBJNR }
+      reread: true
+      optional: true
     JCDS:
       key: [OBJNR, STAT, CHGNR]
       fields: [INACT, UDATE, UTIME, USNAM]
@@ -342,12 +370,14 @@ source:
       delta: { fields: [UDATE, UTIME], tz: system }
     AFRU:
       key: [RUECK, RMZHL]
-      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ, AUERU]
+      fields: [AUFNR, VORNR, ERSDA, ERZET, ERNAM, STOKZ, STZHL, AUERU, LMNGA, XMNGA, MEINH]
       where_from: { AUFNR: AFPO.AUFNR }
+      optional: true
       delta: { fields: [ERSDA, ERZET], tz: system }
     MATDOC:
       key: [MBLNR, MJAHR, ZEILE]
-      fields: [MATNR, BWART, AUFNR, EBELN, KDAUF, VBELN_IM, CPUDT, CPUTM, USNAM]
+      fields: [MATNR, BWART, SHKZG, WERKS, LGORT, MENGE, MEINS, AUFNR, EBELN, EBELP, KDAUF, KDPOS, VBELN_IM, SMBLN, SJAHR, SMBLP,
+               REVERSAL_MOVEMENT, BUDAT, CPUDT, CPUTM, USNAM]
       where: ["USNAM LIKE '%-%'"]
       delta: { fields: [CPUDT, CPUTM], tz: system }
     LIPS:

@@ -3,7 +3,8 @@ and rebuild the event log. Delta runs read only new rows; a full reload reads ev
 
 Per template, `source.tables` says for each table: key, fields, filter (`where`, or `where_from: {FIELD: TABLE.FIELD}`
 for rows that belong to rows already read) and optionally `delta: {fields: [DATE, TIME], tz}`. Tables are read in
-dependency order. A table with neither filter is refused: nothing is ever read unfiltered.
+dependency order. A table with neither filter is refused: nothing is ever read unfiltered. `reread: true` reads a table
+without delta fields again on every run; `optional: true` lets the load go on when the table cannot be read.
 """
 
 from __future__ import annotations
@@ -128,11 +129,15 @@ def hwm_of(df: pd.DataFrame | None, s: dict[str, Any]) -> str | None:
 
 
 def extract(connector: Any, t: dict[str, Any], current: dict[str, pd.DataFrame] | None, hwm: dict[str, str],
-            overlap_days: int = 1, chunk_size: int = 10_000) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
+            overlap_days: int = 1, chunk_size: int = 10_000, denied: dict[str, str] | None = None) -> tuple[dict[str, pd.DataFrame], dict[str, int]]:
     """Read the template's tables. With `current` (the tables loaded so far) and high-water marks, read only what is
-    new or changed and merge it in; without them, read everything (full reload). Returns tables and rows read."""
+    new or changed and merge it in; without them, read everything (full reload). Returns tables and rows read.
+    Optional tables that cannot be read are left out and noted in `denied` (table -> reason)."""
     src = source(t)
     full = current is None
+    denied = {} if denied is None else denied
+    if not full:  # a table loaded before the template asked for more fields is read again in full
+        current = {k: v for k, v in current.items() if k not in src or {*src[k]["key"], *src[k]["fields"]} <= set(v.columns)}
     merged: dict[str, pd.DataFrame] = {} if full else {k: v for k, v in current.items()}
     prior = {} if full else dict(current)
     read_rows: dict[str, int] = {}
@@ -153,31 +158,36 @@ def extract(connector: Any, t: dict[str, Any], current: dict[str, pd.DataFrame] 
     def since(table: str) -> list[str]:
         s = src[table]
         f = (s.get("delta") or {}).get("fields") or []
-        if full or not f or not hwm.get(table):
+        if full or table not in prior or not f or not hwm.get(table):
             return []
         d = datetime.strptime(hwm[table][:10], "%Y-%m-%d").date() - timedelta(days=overlap_days)
         return [_since(connector, f[0], d)]
 
-    for table, s in src.items():
+    def load(table: str, s: dict[str, Any]) -> pd.DataFrame:
         par = _parent(s)
         delta = bool((s.get("delta") or {}).get("fields"))
-        if par is None:
-            if full or table not in prior or delta:
-                df = read(table, list(s.get("where") or []) + since(table))
-            else:  # a non-delta anchor is cheap to read again: there is nothing to compare it with
-                df = read(table, list(s.get("where") or []))
-        else:
-            f, p, pf = par
-            all_vals = _vals(merged.get(p), pf)
-            new_vals = all_vals - _vals(prior.get(p), pf) | _vals(fresh.get(p), pf)
-            if full or table not in prior:
-                df = read_in(table, f, all_vals, [])
-            elif delta:
-                # changes since the last run for every known document, plus everything of documents new in this run
-                parts = [read_in(table, f, all_vals, since(table)), read_in(table, f, new_vals, [])]
-                df = pd.concat([x for x in parts if not x.empty], ignore_index=True) if any(not x.empty for x in parts) else pd.DataFrame()
-            else:
-                df = read_in(table, f, new_vals, [])
+        if par is None:  # a non-delta anchor is cheap to read again: there is nothing to compare it with
+            return read(table, list(s.get("where") or []) + since(table))
+        f, p, pf = par
+        all_vals = _vals(merged.get(p), pf)
+        new_vals = all_vals - _vals(prior.get(p), pf) | _vals(fresh.get(p), pf)
+        if full or table not in prior or s.get("reread"):
+            return read_in(table, f, all_vals, [])
+        if delta:
+            # changes since the last run for every known document, plus everything of documents new in this run
+            parts = [x for x in (read_in(table, f, all_vals, since(table)), read_in(table, f, new_vals, [])) if not x.empty]
+            return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+        return read_in(table, f, new_vals, [])
+
+    for table, s in src.items():
+        try:
+            df = load(table, s)
+        except connectors.ConnectorError as e:
+            if not s.get("optional") or e.kind not in ("authorization", "data"):
+                raise
+            denied[table] = str(e)
+            merged.pop(table, None)  # so that it is read in full once access is there
+            continue
         if not df.empty:
             merged[table] = upsert(merged.get(table), df, list(s["key"]))
             fresh[table] = df
@@ -201,7 +211,7 @@ def extract(connector: Any, t: dict[str, Any], current: dict[str, pd.DataFrame] 
             merged[p] = upsert(merged.get(p), again, list(src[p]["key"]))
             for d, ds in src.items():
                 dp = _parent(ds)
-                if dp and dp[1] == p and not (ds.get("delta") or {}).get("fields"):
+                if dp and dp[1] == p and d not in denied and not (ds.get("delta") or {}).get("fields"):
                     more = read_in(d, dp[0], _vals(again, dp[2]), [])
                     if not more.empty:
                         merged[d] = upsert(merged.get(d), more, list(ds["key"]))
@@ -350,6 +360,11 @@ def _current(cid: str, t: dict[str, Any]) -> dict[str, pd.DataFrame] | None:
     return fr if fr else None
 
 
+def denied_tables(raw_id: str) -> dict[str, str]:
+    """Optional tables the last load of this live raw set could not read (table -> reason)."""
+    return next((s.get("denied") or {} for c in connections() for tid, s in c["state"].items() if _raw_id(c["id"], tid) == raw_id), {})
+
+
 def _hwms(cid: str, tid: str) -> dict[str, str]:
     with cursor() as cur:
         return {r[0]: r[1] for r in cur.execute("SELECT tbl, value FROM sap_hwm WHERE conn = ? AND template = ?", [cid, tid]).fetchall()}
@@ -362,7 +377,11 @@ def _write(cid: str, c: dict[str, Any], t: dict[str, Any], tables: dict[str, pd.
     with cursor() as cur:
         cur.execute("BEGIN")
         try:
-            if not cur.execute("SELECT 1 FROM rawsets WHERE id = ?", [rid]).fetchall():
+            old = cur.execute("SELECT tables FROM rawsets WHERE id = ?", [rid]).fetchall()
+            for e in json.loads(old[0][0] or "[]") if old else []:
+                if e["name"] not in tables:
+                    cur.execute(f"DROP TABLE IF EXISTS {quote(rawsets._tbl(rid, e['name']))}")
+            if not old:
                 cur.execute("INSERT INTO rawsets (id, name, tables) VALUES (?, ?, '[]')", [rid, name])
             entries = []
             for tb, df in tables.items():
@@ -423,7 +442,8 @@ def _run_one(c: dict[str, Any], connector: Any, tid: str, full: bool) -> dict[st
         t = pipeline.get_template(tid)
         cur = None if full else _current(cid, t)
         kind = "full" if cur is None else "delta"
-        tables, rows = extract(connector, t, cur, _hwms(cid, tid), int(c.get("overlap_days") or 1))
+        denied: dict[str, str] = {}
+        tables, rows = extract(connector, t, cur, _hwms(cid, tid), int(c.get("overlap_days") or 1), denied=denied)
         diff = {}
         if kind == "full":
             before = _current(cid, t) or {}
@@ -440,7 +460,7 @@ def _run_one(c: dict[str, Any], connector: Any, tid: str, full: bool) -> dict[st
             ds_id = None
         res = rawsets.build(_raw_id(cid, tid), t, replace_id=ds_id, meta_extra=live) if ds_id else \
             rawsets.build(_raw_id(cid, tid), t, meta_extra=live)
-        state[tid] = {"dataset_id": res["dataset_id"], "last_success": as_of}
+        state[tid] = {"dataset_id": res["dataset_id"], "last_success": as_of, "denied": denied}
         c["state"] = state
         _set_state(cid, state)
         _record(rid, cid, tid, kind, started, "ok", rows, diff)

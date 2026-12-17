@@ -125,6 +125,10 @@ Rules:
 
 - Every table needs `key` and `fields`. Only these fields are read; there is never a `SELECT *`.
 - Every table needs a `where` filter, a `where_from` filter, or both. A table without one is refused with an error.
+- `reread: true` reads a table without delta fields again on every run (JEST: an order's status changes without a date).
+- `optional: true` lets the run go on when the table cannot be read, e.g. without access to AFVC. The course pages then
+  name the missing table; once access is there, the next run reads it in full.
+- When a template asks for more fields than a table was loaded with, the next run reads that table in full again.
 - Tables are read in dependency order: anchors first (EKPO, VBAK, AUFK, VBAP), then the tables filtered by their
   keys. Loops are refused.
 - Business partner tables (LFA1, KNA1) are read only for partners that appear on the exercise documents, and only

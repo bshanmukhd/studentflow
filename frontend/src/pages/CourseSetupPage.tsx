@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Missing } from '../components/RunPanels'
 import { Button, Card, ErrorBox, Field, Loading, inputCls } from '../components/ui'
 import { api } from '../lib/api'
 import { RUNS, useCourseSource, useCt, useOverview, type RunId } from '../lib/course'
@@ -40,6 +41,10 @@ export function CourseSetupPage() {
         <h1 className="text-[1.4em] font-semibold">{ct('setup')}</h1>
         <div className="ml-auto"><SourcePicker cs={cs} /></div>
       </div>
+
+      {!!ov.data?.missing_tables.length && (
+        <Card title={ct('p.tables')} bodyClass="pb-4"><Missing tables={ov.data.missing_tables} /></Card>
+      )}
 
       {disc && (
         <Card title={ct('unassigned')}>

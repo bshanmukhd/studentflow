@@ -13,7 +13,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import config, course, rawsets, store
+from .. import config, course, liveload, panels, rawsets, store
 
 router = APIRouter(prefix="/api/course", tags=["course"])
 SAMPLE_ID = "course_sample"
@@ -83,7 +83,7 @@ def make_sample() -> dict[str, Any]:
 def overview(source: str) -> dict[str, Any]:
     res = _analysis(source)
     return {"groups": res["groups"], "discovery": res["discovery"], "steps": res["steps"], "stuck_days": res["stuck_days"],
-            "as_of": res["as_of"], "statuses": list(course.STATUSES)}
+            "as_of": res["as_of"], "statuses": list(course.STATUSES), "missing_tables": _missing(source)}
 
 
 @router.get("/student/{user}")
@@ -97,12 +97,19 @@ def student(user: str, source: str) -> dict[str, Any]:
         atts = res["attempts"].get((user, run), [])
         runs[run] = {"summary": row["runs"][run], "attempts": [_attempt(a) for a in reversed(atts)],
                      "master": _master(res, user, run)}
-    return {"student": user, "label": row.get("label"), "group": row["group"], "runs": runs, "steps": res["steps"]}
+    return {"student": user, "label": row.get("label"), "group": row["group"], "runs": runs, "steps": res["steps"], "missing_tables": _missing(source)}
+
+
+def _missing(source: str) -> list[dict[str, Any]]:
+    """Tables of the goods movement and operation panels that are not in this data; `denied`: SAP refused to read them."""
+    have = {t["name"] for t in rawsets.get(source)["tables"]}
+    denied = liveload.denied_tables(source)
+    return [{"table": t, "denied": "authorization" in denied.get(t, "").lower()} for t in panels.TABLES if t not in have]
 
 
 def _attempt(a: dict[str, Any]) -> dict[str, Any]:
     keep = ("sales_order", "material", "number", "current", "status", "done", "total", "next", "steps", "issues", "timeline",
-            "tree", "last_activity", "mismatch", "bom_known")
+            "tree", "last_activity", "mismatch", "bom_known", "movements", "operations")
     out = {k: a.get(k) for k in keep}
     out["created"] = course._iso(a["created"])
     return out

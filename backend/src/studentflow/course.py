@@ -18,7 +18,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import config, products
+from . import config, panels, products
 from .pipeline import parse_dates, parse_times
 from .students import roster as expand_roster
 
@@ -172,9 +172,12 @@ _COLS = {
     "EBAN": ["BANFN", "BNFPO", "MATNR", "ERNAM", "ESTKZ", "LOEKZ", "CREATIONDATE", "CREATIONTIME", "ERDAT"],
     "EBKN": ["BANFN", "BNFPO", "VBELN"], "EKKO": ["EBELN", "ERNAM", "BSTYP"],
     "EKPO": ["EBELN", "EBELP", "MATNR", "BSTYP", "LOEKZ", "CREATIONDATE", "CREATIONTIME"], "EKKN": ["EBELN", "EBELP", "VBELN"],
-    "AUFK": ["AUFNR", "ERNAM", "ERDAT", "ERFZEIT"], "AFPO": ["AUFNR", "MATNR", "KDAUF"],
-    "AFRU": ["RUECK", "RMZHL", "AUFNR", "VORNR", "ERSDA", "ERZET", "ERNAM", "STOKZ", "AUERU"],
-    "MATDOC": ["MBLNR", "MJAHR", "ZEILE", "MATNR", "BWART", "AUFNR", "EBELN", "KDAUF", "VBELN_IM", "CPUDT", "CPUTM", "USNAM"],
+    "AUFK": ["AUFNR", "ERNAM", "ERDAT", "ERFZEIT", "OBJNR"], "AFPO": ["AUFNR", "MATNR", "KDAUF", "PSMNG", "MEINS"],
+    "AFKO": ["AUFNR", "AUFPL"], "AFVC": ["AUFPL", "APLZL", "VORNR", "LTXA1", "ARBID", "RUECK", "STEUS", "LOEKZ"],
+    "CRHD": ["OBJID", "ARBPL"], "JEST": ["OBJNR", "STAT", "INACT"],
+    "AFRU": ["RUECK", "RMZHL", "AUFNR", "VORNR", "ERSDA", "ERZET", "ERNAM", "STOKZ", "STZHL", "AUERU", "LMNGA", "XMNGA", "MEINH"],
+    "MATDOC": ["MBLNR", "MJAHR", "ZEILE", "MATNR", "BWART", "AUFNR", "EBELN", "KDAUF", "VBELN_IM", "CPUDT", "CPUTM", "USNAM",
+               "EBELP", "KDPOS", "WERKS", "LGORT", "MENGE", "MEINS", "SHKZG", "BUDAT", "SMBLN", "SJAHR", "SMBLP", "REVERSAL_MOVEMENT"],
     "LIPS": ["VBELN", "VGBEL"], "LIKP": ["VBELN", "ERDAT", "ERZET", "ERNAM"],
     "VBRP": ["VBELN", "AUBEL"], "VBRK": ["VBELN", "FKART", "ERDAT", "ERZET", "ERNAM"],
 }
@@ -249,7 +252,7 @@ def analyse(frames: dict[str, pd.DataFrame], cfg: dict[str, Any] | None = None, 
     orders = T["AFPO"].merge(T["AUFK"], on="AUFNR", how="inner")
     orders = orders.assign(ts=_ts(orders, "ERDAT", "ERFZEIT"))
     afru = T["AFRU"].assign(ts=_ts(T["AFRU"], "ERSDA", "ERZET"))
-    md = T["MATDOC"].assign(ts=_ts(T["MATDOC"], "CPUDT", "CPUTM"))
+    md = T["MATDOC"].assign(ts=_ts(T["MATDOC"], "CPUDT", "CPUTM"), posted=_ts(T["MATDOC"], "BUDAT", None))
     likp = T["LIKP"].assign(ts=_ts(T["LIKP"], "ERDAT", "ERZET"))
     deliveries = T["LIPS"][["VBELN", "VGBEL"]].drop_duplicates().merge(likp, on="VBELN", how="left")
     vbrk = T["VBRK"].assign(ts=_ts(T["VBRK"], "ERDAT", "ERZET"))
@@ -296,6 +299,7 @@ def analyse(frames: dict[str, pd.DataFrame], cfg: dict[str, Any] | None = None, 
             a["current"] = i == len(lst) - 1
             a["number"] = i + 1
             _evaluate(a, boms, beskz, texts, eban, ekpo, orders, afru, md, deliveries, billing, links, now, cfg["stuck_days"])
+    panels.add(by_user_run, T, md, set(frames))
 
     # ---- master data per user and run (materials created, BOMs)
     mara = T["MARA"].dropna(subset=["ERNAM"])
@@ -414,7 +418,7 @@ def _evaluate(a: dict[str, Any], boms, beskz, texts, eban, ekpo, orders, afru, m
              any_creator: bool = False) -> pd.DataFrame:
         if df.empty:
             return df
-        linked = df.apply(lambda r: tuple(r[k] for k in key) + (so,) in link, axis=1) if link and key else pd.Series(False, index=df.index)
+        linked = pd.Series([(*k, so) in link for k in zip(*(df[c] for c in key), strict=True)] if link and key else False, index=df.index)
         own = _window(df, a)
         if known_bom:
             own &= df.MATNR.isin(mats)  # the student's own materials identify the documents
@@ -452,7 +456,7 @@ def _evaluate(a: dict[str, Any], boms, beskz, texts, eban, ekpo, orders, afru, m
     gi_ok = net(m_prod, "AUFNR", "261", "262")
     grp_ok = net(m_prod[m_prod.BWART.isin(["101", "102"])], "AUFNR", "101", "102")
     pgi_ok = net(m_dlv, "VBELN_IM", "601", "602")
-    good_conf = conf[~_flag(conf.STOKZ)]
+    good_conf = conf[~_flag(conf.STOKZ) & ~panels.is_cancellation(conf.STZHL)]
     has_final = conf.AUERU.notna().any()
     final = set(good_conf[_flag(good_conf.AUERU)].AUFNR) if has_final else set(good_conf.AUFNR)
     bills_ok = bill[bill.FKART.fillna("F2") != "S1"]
@@ -532,8 +536,7 @@ def _evaluate(a: dict[str, Any], boms, beskz, texts, eban, ekpo, orders, afru, m
     nxt = next((STEP_IDS[i] for i, d in enumerate(done) if not d), None)
     timeline = []
     for sid_, df, label in (("pr", pr, lambda r: f"{r.BANFN}/{r.BNFPO}"), ("po", po, lambda r: f"{r.EBELN}/{r.EBELP}"),
-                            ("prod", prod, lambda r: r.AUFNR), ("confirm", conf, lambda r: f"{r.AUFNR}/{r.VORNR}"),
-                            ("goods_movement", pd.concat([m_po, m_prod, m_dlv]), lambda r: f"{r.MBLNR}/{r.MJAHR} ({r.BWART})"),
+                            ("prod", prod, lambda r: r.AUFNR), ("confirm", conf, lambda r: f"{r.AUFNR}/{r.VORNR}"),  # goods movements: see panels.add
                             ("delivery", dlv, lambda r: r.VBELN), ("billing", bill, lambda r: r.VBELN)):
         for r in df.itertuples(index=False):
             timeline.append({"ts": _iso(getattr(r, "ts", None)), "kind": sid_, "document": label(r), "material": getattr(r, "MATNR", None)})
@@ -541,7 +544,7 @@ def _evaluate(a: dict[str, Any], boms, beskz, texts, eban, ekpo, orders, afru, m
     timeline.sort(key=lambda e: e["ts"] or "")
     a.update({"steps": steps, "issues": issues, "done": n_done, "total": len(STEPS), "status": status, "next": nxt,
               "last_activity": _iso(last), "tree": [{**n, "text": texts.get(n["material"])} for n in tree], "timeline": timeline,
-              "bom_known": known_bom})
+              "bom_known": known_bom, "_docs": {"po": po, "prod": prod, "dlv": dlv, "conf": conf}})
 
 
 def _iso(ts: Any) -> str | None:
@@ -556,7 +559,8 @@ def _run_status(g: dict[str, Any], run: str, attempts: list[dict[str, Any]], mas
         return {"status": cur["status"], "done": cur["done"], "total": cur["total"], "next": cur["next"],
                 "issues": len(cur["issues"]), "issue_kinds": [f"{i['kind']}:{i['step']}" for i in cur["issues"]],
                 "last_activity": cur["last_activity"], "attempts": len(attempts), "sales_order": cur["sales_order"],
-                "cells": [s["state"] for s in cur["steps"]]}
+                "cells": [s["state"] for s in cur["steps"]],
+                "panels": {k: [(cur[k] or {}).get("done"), (cur[k] or {}).get("total")] for k in ("movements", "operations")}}
     if master:
         return {"status": "master_data", "materials": len(master["materials"]), "boms": master["boms"], "attempts": 0}
     return {"status": "not_started", "attempts": 0}

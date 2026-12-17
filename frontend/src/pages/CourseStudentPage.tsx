@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { RunPanels, type Selection } from '../components/RunPanels'
 import { Card, EmptyState, ErrorBox, Loading, inputCls } from '../components/ui'
 import { api } from '../lib/api'
 import { CELL, RUNS, Progress, StatusPill, fmtTs, useCourseSource, useCt, useStepLabel, type RunId, type StudentDetail } from '../lib/course'
@@ -17,6 +18,12 @@ export function CourseStudentPage() {
   const cs = useCourseSource()
   const run = (sp.get('run') as RunId) || 'tutorial'
   const [attemptNo, setAttemptNo] = useState<number | null>(null)
+  const [sel, setSel] = useState<Selection>(null)
+  const timeline = useRef<HTMLOListElement>(null)
+  useEffect(() => { // bring the highlighted event into the timeline's own view, without moving the page
+    const li = timeline.current?.querySelector<HTMLElement>('[aria-current]')
+    if (li) timeline.current!.parentElement!.scrollTop = li.offsetTop - 80
+  }, [sel])
   const q = useQuery({
     queryKey: ['course-student', cs.source, user],
     queryFn: () => api.get<StudentDetail>(`/api/course/student/${encodeURIComponent(user)}`, { source: cs.source }),
@@ -28,6 +35,7 @@ export function CourseStudentPage() {
   const d = q.data
   const r = d.runs[run]
   const att = r.attempts.find((a) => a.number === attemptNo) ?? r.attempts[0]
+  const isHit = (e: { ref?: string; kind: string; document: string }) => !!sel?.event && (e.ref === sel.event || (e.kind === 'confirm' && e.document === sel.event))
   const runName = ct(`run.${run}`)
 
   let empty: string | null = null
@@ -46,7 +54,7 @@ export function CourseStudentPage() {
       </div>
       <div role="tablist" className="flex gap-1 border-b border-line">
         {RUNS.map((x) => (
-          <button key={x} role="tab" aria-selected={run === x} onClick={() => { setSp({ run: x }); setAttemptNo(null) }}
+          <button key={x} role="tab" aria-selected={run === x} onClick={() => { setSp({ run: x }); setAttemptNo(null); setSel(null) }}
             className={clsx('-mb-px flex items-center gap-2 border-b-2 px-4 py-2', run === x ? 'border-accent font-medium text-accent' : 'border-transparent text-muted hover:text-ink')}>
             {ct(`run.${x}`)} <StatusPill s={d.runs[x].summary.status} />
           </button>
@@ -67,7 +75,7 @@ export function CourseStudentPage() {
             {att.next && <span>· {ct('col.next')}: <strong>{stepLabel(d.steps, att.next)}</strong></span>}
             <label className="ml-auto flex items-center gap-2">
               <span className="sr-only">{ct('col.attempts')}</span>
-              <select className={inputCls} value={att.number} onChange={(e) => setAttemptNo(Number(e.target.value))}>
+              <select className={inputCls} value={att.number} onChange={(e) => { setAttemptNo(Number(e.target.value)); setSel(null) }}>
                 {r.attempts.map((a) => (
                   <option key={a.number} value={a.number}>{ct('attempt', { n: a.number, so: a.sales_order })}{a.current ? ` (${ct('current')})` : ''}</option>
                 ))}
@@ -93,44 +101,37 @@ export function CourseStudentPage() {
           )}
 
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-            <Card title={ct('checklist')} bodyClass="p-0">
-              <ol>
-                {att.steps.map((s) => {
-                  const st = d.steps.find((x) => x.id === s.id)!
-                  return (
-                    <li key={s.id} className="flex items-start gap-3 border-b border-line px-4 py-2 last:border-0">
-                      <span className={clsx('mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded font-semibold', CELL[s.state].cls)} aria-label={s.state}>{CELL[s.state].glyph}</span>
-                      <div className="min-w-0 flex-1">
-                        <div className="font-medium">{st.label[lang]} <span className="font-normal text-muted">· {st.tcode}</span></div>
-                        {s.docs.length > 0 && <div className="truncate text-[0.85em] text-muted" title={s.docs.join(', ')}>{ct('docs')}: {s.docs.join(', ')}</div>}
-                      </div>
-                      <span className="shrink-0 text-[0.85em] text-muted">{fmtTs(s.first, lang)}</span>
-                    </li>
-                  )
-                })}
-              </ol>
-            </Card>
-            <div className="flex flex-col gap-4">
-              <Card title={ct('materials')}>
-                {!att.bom_known && <p className="mb-2 text-[0.9em] text-warn">{ct('noBom', { m: att.material })}</p>}
-                <ul className="text-[0.92em]">
-                  {att.tree.map((n) => (
-                    <li key={n.material} style={{ paddingLeft: `${n.level * 1.1}rem` }} className="py-0.5">
-                      <span className="font-mono">{n.material}</span> <span className="text-muted">· {ct(`role.${n.role}`)}{n.text ? ` · ${n.text}` : ''}</span>
-                    </li>
-                  ))}
-                </ul>
+            <div className="flex min-w-0 flex-col gap-4">
+              <Card title={ct('checklist')} bodyClass="p-0">
+                <ol>
+                  {att.steps.map((s) => {
+                    const st = d.steps.find((x) => x.id === s.id)!
+                    return (
+                      <li key={s.id} aria-current={sel?.step === s.id || undefined} className={clsx('flex items-start gap-3 border-b border-line px-4 py-2 last:border-0', sel?.step === s.id && 'bg-accent-soft')}>
+                        <span className={clsx('mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded font-semibold', CELL[s.state].cls)} aria-label={s.state}>{CELL[s.state].glyph}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium">{st.label[lang]} <span className="font-normal text-muted">· {st.tcode}</span></div>
+                          {s.docs.length > 0 && <div className="truncate text-[0.85em] text-muted" title={s.docs.join(', ')}>{ct('docs')}: {s.docs.join(', ')}</div>}
+                        </div>
+                        <span className="shrink-0 text-[0.85em] text-muted">{fmtTs(s.first, lang)}</span>
+                      </li>
+                    )
+                  })}
+                </ol>
               </Card>
               <Card title={ct('timeline')} bodyClass="max-h-96 overflow-auto p-0">
-                <ol className="text-[0.88em]">
+                <ol ref={timeline} className="relative text-[0.88em]">
                   {att.timeline.map((e, k) => (
-                    <li key={k} className="flex gap-3 border-b border-line px-4 py-1.5 last:border-0">
+                    <li key={k} aria-current={isHit(e) || undefined} className={clsx('flex gap-3 border-b border-line px-4 py-1.5 last:border-0', isHit(e) && 'bg-accent-soft')}>
                       <span className="w-28 shrink-0 text-muted">{fmtTs(e.ts, lang)}</span>
                       <span className="min-w-0 flex-1 truncate"><span className="font-medium">{e.kind}</span> {e.document}{e.material ? ` · ${e.material}` : ''}</span>
                     </li>
                   ))}
                 </ol>
               </Card>
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              <RunPanels key={`${run}:${att.number}`} att={att} missing={d.missing_tables} sel={sel} onSelect={setSel} />
             </div>
           </div>
         </>

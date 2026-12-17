@@ -5,13 +5,16 @@ import { Link, useParams } from 'react-router-dom'
 import { Card, EmptyState, ErrorBox, Loading, inputCls } from '../components/ui'
 import {
   CELL, RUNS, STATUSES, Progress, StatusPill, fmtTs, useCourseSource, useCt, useOverview, useStepLabel,
-  type CStatus, type RunId, type RunStatus, type StudentRow,
+  type CStatus, type CellState, type PanelId, type RunId, type RunStatus, type StudentRow,
 } from '../lib/course'
 import { useI18n } from '../lib/i18n'
 
 type Quick = '' | 'notStartedProject' | 'stuck' | 'issues'
 type SortKey = 'student' | 'tutorial' | 'project' | 'issues' | 'last' | 'attempts'
 const ORDER: CStatus[] = ['stuck', 'in_progress', 'master_data', 'not_started', 'complete_issues', 'complete', 'unconfirmed']
+
+const PANELS: PanelId[] = ['movements', 'operations']
+const panelCell = ([done, total]: [number | null, number | null]): CellState => (!done || !total ? 'not_reached' : done < total ? 'partial' : 'done')
 
 export function CourseGroupPage() {
   const { gid } = useParams()
@@ -25,6 +28,7 @@ export function CourseGroupPage() {
   const [status, setStatus] = useState<{ run: RunId; s: CStatus } | null>(null)
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'student', desc: false })
   const [heatRun, setHeatRun] = useState<RunId>('tutorial')
+  const [extra, setExtra] = useState(false)
   const g = ov.data?.groups.find((x) => x.id === gid)
 
   const rows = useMemo(() => {
@@ -163,14 +167,17 @@ export function CourseGroupPage() {
       <Card
         title={ct('heatmap')}
         actions={
-          <div role="radiogroup" className="inline-flex rounded-lg border border-line p-0.5">
-            {RUNS.map((r) => (
-              <button key={r} role="radio" aria-checked={heatRun === r} onClick={() => setHeatRun(r)}
-                className={clsx('h-7 rounded-md px-3 text-[0.9em]', heatRun === r ? 'bg-accent-soft font-medium text-accent' : 'text-muted')}>
-                {ct(`run.${r}`)}
-              </button>
-            ))}
-          </div>
+          <>
+            <label className="flex items-center gap-1.5 text-[0.9em] text-muted"><input type="checkbox" checked={extra} onChange={(e) => setExtra(e.target.checked)} />{ct('p.heat')}</label>
+            <div role="radiogroup" className="inline-flex rounded-lg border border-line p-0.5">
+              {RUNS.map((r) => (
+                <button key={r} role="radio" aria-checked={heatRun === r} onClick={() => setHeatRun(r)}
+                  className={clsx('h-7 rounded-md px-3 text-[0.9em]', heatRun === r ? 'bg-accent-soft font-medium text-accent' : 'text-muted')}>
+                  {ct(`run.${r}`)}
+                </button>
+              ))}
+            </div>
+          </>
         }
       >
         <p className="mb-3 text-[0.9em] text-muted">{ct('heatmapHint')}</p>
@@ -185,6 +192,7 @@ export function CourseGroupPage() {
                       <span className="inline-block w-6 origin-bottom-left translate-x-6 -rotate-50 whitespace-nowrap text-left">{st.short[lang]}</span>
                     </th>
                   ))}
+                  {extra && PANELS.map((p) => <th key={p} scope="col" className="w-24 px-1 align-bottom font-normal text-muted">{ct(`p.heat.${p}`)}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -200,6 +208,10 @@ export function CourseGroupPage() {
                       )) : (
                         <td colSpan={steps.length} className="px-2 text-muted"><StatusPill s={x.status} /></td>
                       )}
+                      {extra && x.panels && PANELS.map((p) => {
+                        const c = panelCell(x.panels![p]), [done, total] = x.panels![p]
+                        return <td key={p} className={clsx('h-7 rounded text-center font-semibold tabular-nums', CELL[c].cls)}>{CELL[c].glyph} {total === null ? '' : `${done}/${total}`}</td>
+                      })}
                     </tr>
                   )
                 })}

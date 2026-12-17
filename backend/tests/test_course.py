@@ -176,7 +176,7 @@ def test_api_end_to_end(client, monkeypatch, tmp_path):
     assert [s["id"] for s in client.get("/api/course/sources").json()] == ["course_sample"]
     ov = client.get("/api/course", params={"source": "course_sample"}).json()
     bpro = next(g for g in ov["groups"] if g["id"] == "bpro")
-    assert len(bpro["students"]) == 10  # 8 with data + 2 roster students
+    assert len(bpro["students"]) == 13  # 11 with data + 2 roster students
     assert bpro["runs"]["project"]["counts"]["not_started"] == 5
     gpro = next(g for g in ov["groups"] if g["id"] == "gpro")
     assert gpro["runs"]["tutorial"] == {"confirmed": False}

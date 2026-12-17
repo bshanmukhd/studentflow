@@ -15,7 +15,10 @@ from ..course import STEP_IDS
 from .raw import _frames
 
 # (user, run, scenario). Scenarios: not_started, master, k<n> (first n steps done, recent), stuck<n>, complete,
-# issue:<kind>, mismatch (complete, material with another student's number), retry (a dropped first attempt)
+# issue:<kind>, mismatch (complete, material with another student's number), retry (a dropped first attempt),
+# x:<kind> for the goods movement and operation panels: no261 (one order without goods issue), rev101 (a purchase receipt
+# reversed and not posted again), dupgr (a receipt posted twice, plus initial stock), partial (an operation only partially
+# confirmed), revconf (an operation's confirmation cancelled and not repeated)
 PLAN = {
     "BPRO": {"prefix": {"tutorial": "BP-", "project": "BPW-"}, "students": {
         "BPRO-01": ("complete", "complete"),
@@ -26,6 +29,9 @@ PLAN = {
         "BPRO-06": ("stuck4", "not_started"),
         "BPRO-07": ("issue:cancelled", "deep"),
         "BPRO-08": ("mismatch", "not_started"),
+        "BPRO-11": ("x:no261", "x:partial"),
+        "BPRO-12": ("x:rev101", "x:dupgr"),
+        "BPRO-13": ("x:revconf", "k5"),
     }, "roster_only": ["BPRO-09", "BPRO-10"]},
     "GPRO": {"prefix": {"tutorial": "GT-", "project": "GX-"}, "students": {
         "GPRO-01": ("complete", "complete"),
@@ -43,6 +49,7 @@ PLAN = {
 EXPECTED = {  # scenario -> status
     "complete": "complete", "retry": "complete", "mismatch": "complete_issues", "deep": "complete",
     "not_started": "not_started", "master": "master_data",
+    "x:no261": "stuck", "x:rev101": "stuck", "x:partial": "complete", "x:dupgr": "complete", "x:revconf": "complete_issues",
 }
 
 
@@ -78,7 +85,7 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
     now = now if now is not None else pd.Timestamp.now(tz="Europe/Berlin").tz_localize(None).floor("min")
     R: dict[str, list[dict]] = defaultdict(list)
     n = {k: count(start) for k, start in (("so", 10001), ("pr", 10000001), ("po", 4500000001), ("ord", 1000001),
-                                           ("md", 4900000001), ("dl", 80000001), ("bi", 90000001), ("stl", 1), ("rueck", 1))}
+                                           ("md", 4900000001), ("dl", 80000001), ("bi", 90000001), ("stl", 1), ("rueck", 1), ("wc", 1))}
     d = lambda ts: ts.strftime("%Y%m%d")
     t = lambda ts: ts.strftime("%H%M%S")
 
@@ -94,10 +101,23 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
             for i, c in enumerate(comps, 1):
                 R["STPO"].append({"STLTY": "M", "STLNR": stl, "STLKN": str(i), "STPOZ": str(i), "IDNRK": c, "MENGE": "1", "ANNAM": user})
 
-    def mdoc(ts, user, bwart, mat, **ref) -> None:
-        R["MATDOC"].append({"MBLNR": str(next(n["md"])), "MJAHR": str(ts.year), "ZEILE": "1", "MATNR": mat, "BWART": bwart,
+    centers: dict[str, str] = {}
+
+    def center(name: str) -> str:
+        if name not in centers:
+            centers[name] = f"{next(n['wc']):08d}"
+            R["CRHD"].append({"OBJTY": "A", "OBJID": centers[name], "ARBPL": name})
+        return centers[name]
+
+    def mdoc(ts, user, bwart, mat, of: dict | None = None, line_of: dict | None = None, **ref) -> dict:
+        R["MATDOC"].append({"MBLNR": line_of["MBLNR"] if line_of else str(next(n["md"])), "MJAHR": str(ts.year),
+                            "ZEILE": f"{int(line_of['ZEILE']) + 1:04d}" if line_of else "0001", "MATNR": mat, "BWART": bwart,
+                            "WERKS": "1000", "LGORT": "RM00" if bwart == "561" or ref.get("ebeln") else "FG00", "MENGE": "10.000", "MEINS": "EA",
+                            "SHKZG": "H" if bwart in ("261", "601", "102") else "S", "BUDAT": d(ts), "EBELP": "00010" if ref.get("ebeln") else None,
+                            "SMBLN": of and of["MBLNR"], "SJAHR": of and of["MJAHR"], "SMBLP": of and of["ZEILE"],
                             "CPUDT": d(ts), "CPUTM": t(ts), "USNAM": user, "AUFNR": ref.get("aufnr"), "EBELN": ref.get("ebeln"),
                             "VBELN_IM": ref.get("vbeln"), "KDAUF": None})
+        return R["MATDOC"][-1]
 
     def attempt(user: str, fin: str, bom: dict, kind: dict, steps: int, start: pd.Timestamp, issue: str | None = None) -> None:
         bought = [m for m, k in kind.items() if k == "F"]
@@ -127,6 +147,12 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
             s = next(ts)
             for po in {*(r["EBELN"] for r in R["EKPO"] if r["MATNR"] in bought)}:
                 mdoc(s, user, "101", next(r["MATNR"] for r in R["EKPO"] if r["EBELN"] == po), ebeln=po)
+            if issue == "rev101":
+                first = next(r for r in R["MATDOC"] if r["EBELN"] == pos[bought[0]])
+                mdoc(next(ts), user, "102", bought[0], of=first, ebeln=pos[bought[0]])
+            if issue == "dupgr":
+                mdoc(next(ts), user, "101", bought[0], ebeln=pos[bought[0]])
+                mdoc(next(ts), user, "561", bought[1])
         orders = {}
         if "prod" in done:
             s = next(ts)
@@ -134,15 +160,37 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
                 o = f"{next(n['ord']):012d}"
                 orders[m] = o
                 R["AUFK"].append({"AUFNR": o, "ERNAM": user, "ERDAT": d(s), "ERFZEIT": t(s), "AUART": "PP01", "OBJNR": f"OR{o}"})
-                R["AFPO"].append({"AUFNR": o, "POSNR": "0001", "MATNR": m, "KDAUF": None})
+                R["AFPO"].append({"AUFNR": o, "POSNR": "0001", "MATNR": m, "KDAUF": None, "PSMNG": "10.000", "MEINS": "EA"})
+                R["AFKO"].append({"AUFNR": o, "AUFPL": o[2:]})
+                for i, (vornr, text, wc) in enumerate((("0010", "Prepare parts", "PREP"), ("0020", "Assemble", "ASSY")), 1):
+                    R["AFVC"].append({"AUFPL": o[2:], "APLZL": f"{i:08d}", "VORNR": vornr, "LTXA1": text, "ARBID": center(wc),
+                                      "RUECK": f"{next(n['rueck']):010d}", "STEUS": "PP01", "LOEKZ": None})
+                for stat, ok in (("I0002", True), ("I0009", "confirm" in done), ("I0012", "gr_prod" in done)):
+                    if ok:
+                        R["JEST"].append({"OBJNR": f"OR{o}", "STAT": stat, "INACT": None})
         for m, o in orders.items():  # part by part: a part is received before the next one uses it
             if "confirm" in done:
                 s = next(ts)
-                for stokz in ["X", None] if issue == "cancelled" else [None]:
-                    R["AFRU"].append({"RUECK": str(next(n["rueck"])), "RMZHL": "1", "AUFNR": o, "VORNR": "0010", "ERSDA": d(s), "ERZET": t(s),
-                                      "ERNAM": user, "STOKZ": stokz, "AUERU": "X"})
-            if "gi_prod" in done:
-                mdoc(next(ts), user, "261", (bom.get(m) or [m])[0], aufnr=o)
+                odd = issue if m == made[-1] else None  # what goes wrong, goes wrong on the finished product's last operation
+                for op in [x for x in R["AFVC"] if x["AUFPL"] == o[2:]]:
+                    # (cancelled, cancels counter, final): a cancellation is a row of its own with the original's flags
+                    last = op["VORNR"] == "0020"
+                    rows = [(None, None, "X")]
+                    if issue == "cancelled" and last:
+                        rows = [("X", None, "X"), (None, "00000001", "X"), (None, None, "X")]
+                    elif odd == "revconf" and last:
+                        rows = [("X", None, "X"), (None, "00000001", "X")]
+                    elif odd == "partial" and last:
+                        rows = [(None, None, None)]
+                    for k, (stokz, stzhl, final) in enumerate(rows, 1):
+                        R["AFRU"].append({"RUECK": op["RUECK"], "RMZHL": f"{k:08d}", "AUFNR": o, "VORNR": op["VORNR"], "ERSDA": d(s), "ERZET": t(s),
+                                          "ERNAM": user, "STOKZ": stokz, "STZHL": stzhl or "00000000", "AUERU": final, "MEINH": "EA",
+                                          "LMNGA": "0.000" if stokz or stzhl else "10.000" if final else "6.000", "XMNGA": "0.000" if final else "1.000"})
+            if "gi_prod" in done and not (issue == "no261" and m == made[0]):
+                s = next(ts)
+                doc = None
+                for c in bom[m]:  # one document with a line per component, like SAP posts it
+                    doc = mdoc(s, user, "261", c, line_of=doc, aufnr=o)
             if "gr_prod" in done:
                 mdoc(next(ts), user, "101", m, aufnr=o)
         dl = str(next(n["dl"]))
@@ -181,7 +229,7 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
                 elif sc.startswith("k"):
                     attempt(user, fin, bom, kind, int(sc[1:]), now - pd.Timedelta(hours=8))
                 else:
-                    attempt(user, fin, bom, kind, full, base, issue=sc.split(":")[1] if sc.startswith("issue:") else None)
+                    attempt(user, fin, bom, kind, full, base, issue=sc.split(":")[1] if ":" in sc else None)
     # noise for discovery: an unknown user group and the instructor
     R["MARA"].append({"MATNR": "XYZ-TEST-01", "ERNAM": "TMP-01", "ERSDA": d(now), "MTART": "FERT"})
     R["MARA"].append({"MATNR": "DEMO-MBIKE", "ERNAM": "INSTRUCTOR", "ERSDA": d(now), "MTART": "FERT"})

@@ -41,10 +41,10 @@ tables.
 | 204 | Procure-to-Pay | EKPO, EKKO, EBAN, EKBE, CDHDR, BSAK, LFA1 |
 | 204 | Order-to-Cash | VBAK, VBAP, KNA1, CDHDR, LIPS, LIKP, MATDOC, VBRP, VBRK, BSAD |
 | 204 | Make-to-Stock | AUFK, AFPO, AFKO, MAKT, JCDS, JEST, AFRU, MATDOC |
-| 101 | Make-to-Order | VBAP, VBAK, MARC, MAKT, EBAN, EBKN, EKPO, EKKO, EKKN, AFPO, AUFK, JCDS, AFRU, MATDOC, LIPS, LIKP, VBRP, VBRK |
+| 101 | Make-to-Order | VBAP, VBAK, MARA, MARC, MAKT, MAST, STKO, STPO, EBAN, EBKN, EKPO, EKKO, EKKN, AFPO, AUFK, AFKO, AFVC, CRHD, JEST, JCDS, AFRU, MATDOC, LIPS, LIKP, VBRP, VBRK |
 
-The full list is 26 tables: AFKO, AFPO, AFRU, AUFK, BSAD, BSAK, CDHDR, EBAN, EBKN, EKBE, EKKN, EKKO, EKPO, JCDS,
-JEST, KNA1, LFA1, LIKP, LIPS, MAKT, MARC, MATDOC, VBAK, VBAP, VBRK, VBRP.
+The full list is 32 tables: AFKO, AFPO, AFRU, AFVC, AUFK, BSAD, BSAK, CDHDR, CRHD, EBAN, EBKN, EKBE, EKKN, EKKO, EKPO,
+JCDS, JEST, KNA1, LFA1, LIKP, LIPS, MAKT, MARA, MARC, MAST, MATDOC, STKO, STPO, VBAK, VBAP, VBRK, VBRP.
 
 From the business partner tables (LFA1, KNA1), the tool reads only the number and name of the partners on the exercise
 documents, which are Global Bike demo partners. It reads no address or contact data.

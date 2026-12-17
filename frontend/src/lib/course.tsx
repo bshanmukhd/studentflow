@@ -12,8 +12,10 @@ export type CStatus = 'not_started' | 'master_data' | 'in_progress' | 'stuck' | 
 export type CellState = 'done' | 'issue' | 'missing' | 'partial' | 'not_reached'
 export type RunStatus = {
   status: CStatus; done?: number; total?: number; next?: string | null; issues?: number; issue_kinds?: string[]
-  last_activity?: string | null; attempts?: number; sales_order?: string; cells?: CellState[]; materials?: number; boms?: number
+  last_activity?: string | null; attempts?: number; sales_order?: string; cells?: CellState[]; panels?: Record<PanelId, [number | null, number | null]>; materials?: number; boms?: number
 }
+export type PanelId = 'movements' | 'operations'
+export type MissingTable = { table: string; denied: boolean }
 export type StudentRow = { student: string; sid: string | null; label: string | null; group: string; on_roster: boolean | null; runs: Record<RunId, RunStatus> }
 export type RunSummary = { confirmed: false } | {
   confirmed: true; pattern: string; counts: Record<string, number>; last_activity: string | null
@@ -29,17 +31,33 @@ export type Discovery = {
   unassigned_sales_orders: { group: string; user: string; sales_order: string; material: string | null }[]
   attention: boolean
 }
-export type Overview = { groups: Group[]; discovery: Discovery; steps: Step[]; stuck_days: number; as_of: string; statuses: CStatus[] }
+export type Overview = { groups: Group[]; discovery: Discovery; steps: Step[]; stuck_days: number; as_of: string; statuses: CStatus[]; missing_tables: MissingTable[] }
 export type Source = { id: string; name: string; created_at: string; live: boolean; sample: boolean; bom: boolean }
 export type Issue = { kind: string; step: string; tcode: string; n?: number; before?: string; material?: string; msid?: string; user?: string }
 export type Attempt = {
   sales_order: string; material: string; number: number; current: boolean; status: CStatus; done: number; total: number; next: string | null
   created: string | null; last_activity: string | null; mismatch: boolean; bom_known: boolean
   steps: { id: string; state: CellState; n: number; first: string | null; last: string | null; docs: string[] }[]
-  issues: Issue[]; timeline: { ts: string | null; kind: string; document: string; material: string | null }[]
+  issues: Issue[]; timeline: { ts: string | null; kind: string; document: string; material: string | null; ref?: string }[]
+  movements: { items: Movement[]; done: number; total: number } | null
+  operations: { orders: Order[]; done: number | null; total: number | null }
   tree: { material: string; role: 'finished' | 'assembly' | 'purchased'; level: number; parent: string | null; text: string | null }[]
 }
+// goods movement and operation panels (backend: studentflow/panels.py)
+export type Ref = { kind: 'po' | 'order' | 'delivery' | 'so' | 'none'; number: string | null; item: string | null }
+export type Movement = {
+  id?: string; state: 'posted' | 'initial' | 'reversed' | 'reversal' | 'missing'; type: string; label: { en: string; de: string }; material: string | null
+  ref: Ref; step: string | null; tcode?: string; qty?: number | null; unit?: string | null; sloc?: string | null; posted?: string | null; ts?: string | null
+  document?: string; user?: string | null; pair?: string | null; duplicate?: boolean
+}
+export type Operation = {
+  id: string; key: string; vornr: string; text: string | null; center: string | null; state: 'confirmed' | 'partial' | 'reversed' | 'open' | 'unknown'
+  yield: number; scrap: number; unit: string | null; ts: string | null; user: string | null; late: 'receipt' | 'delivery' | null
+  history: { counter: string; final: boolean; cancels: string | null; cancelled: boolean; ts: string | null; user: string | null }[]
+}
+export type Order = { order: string; material: string | null; qty: number | null; unit: string | null; status: string[]; done: number; total: number; ops: Operation[] }
 export type StudentDetail = {
+  missing_tables: MissingTable[]
   student: string; label: string | null; group: string; steps: Step[]
   runs: Record<RunId, { summary: RunStatus; attempts: Attempt[]; master: { prefix: string | null; materials: { material: string; text: string | null; beskz: string | null; components: string[] }[]; boms: number } }>
 }
@@ -142,6 +160,55 @@ const T: Record<string, { en: string; de: string }> = {
   'emptyMaster': { en: '{run} not started: no sales order with a {prefix} material yet. Master data found: {m} materials, {b} BOMs.', de: '{run} nicht begonnen: noch kein Kundenauftrag mit einem {prefix}-Material. Gefundene Stammdaten: {m} Materialien, {b} Stücklisten.' },
   'emptyUnconfirmed': { en: 'The {run} material prefix of this group is not confirmed yet, so nothing is analysed.', de: 'Das {run}-Materialpräfix dieser Gruppe ist noch nicht bestätigt, daher wird nichts ausgewertet.' },
   'docs': { en: 'Documents', de: 'Belege' },
+  // goods movement and operation panels
+  'p.moves': { en: 'Goods movements', de: 'Warenbewegungen' },
+  'p.ops': { en: 'Operations', de: 'Vorgänge' },
+  'p.pick': { en: 'Click a material to filter the two panels below.', de: 'Klicke auf ein Material, um die beiden Bereiche darunter zu filtern.' },
+  'p.clear': { en: 'Remove filter {m}', de: 'Filter {m} entfernen' },
+  'p.noMoves': { en: 'No goods movements – first expected: {what} {doc} ({tcode}, {t})', de: 'Keine Warenbewegungen – als Erstes erwartet: {what} {doc} ({tcode}, {t})' },
+  'p.noMovesDoc': { en: 'No goods movements – first expected: {what} for {m}, once that document exists ({tcode}, {t})', de: 'Keine Warenbewegungen – als Erstes erwartet: {what} für {m}, sobald der Beleg existiert ({tcode}, {t})' },
+  'p.noMovesAtAll': { en: 'No goods movements in this run yet.', de: 'Noch keine Warenbewegungen in diesem Lauf.' },
+  'p.noneFor': { en: 'No goods movements for {m}.', de: 'Keine Warenbewegungen zu {m}.' },
+  'p.noOrders': { en: 'No production orders in this run yet.', de: 'Noch keine Fertigungsaufträge in diesem Lauf.' },
+  'p.noOrderFor': { en: 'No production order for {m} in this run.', de: 'Kein Fertigungsauftrag für {m} in diesem Lauf.' },
+  'p.noOps': { en: 'no operations', de: 'keine Vorgänge' },
+  'p.opsOf': { en: '{done} of {total} operations confirmed', de: '{done} von {total} Vorgängen rückgemeldet' },
+  'p.sloc': { en: 'SLoc', de: 'LOrt' },
+  'p.item': { en: 'item', de: 'Pos.' },
+  'p.posted': { en: 'posting date {d}', de: 'Buchungsdatum {d}' },
+  'p.yield': { en: 'Yield', de: 'Gutmenge' },
+  'p.scrap': { en: 'scrap', de: 'Ausschuss' },
+  'p.denied': { en: 'No read access to {t} – ask admin for S_TABU_NAM.', de: 'Kein Lesezugriff auf {t} – Admin um S_TABU_NAM bitten.' },
+  'p.notLoaded': { en: '{t} is not in this data yet – press “Refresh now” for the SAP connection, or upload the table.', de: '{t} ist noch nicht in diesen Daten – die SAP-Verbindung aktualisieren oder die Tabelle hochladen.' },
+  'p.tables': { en: 'Tables missing for the goods movement and operation panels', de: 'Fehlende Tabellen für Warenbewegungen und Vorgänge' },
+  'p.heat': { en: 'Goods movements and operations', de: 'Warenbewegungen und Vorgänge' },
+  'p.heat.movements': { en: 'Goods movements complete', de: 'Warenbewegungen vollständig' },
+  'p.heat.operations': { en: 'Operations confirmed', de: 'Vorgänge rückgemeldet' },
+  'ref.po': { en: 'Purchase order {d}', de: 'Bestellung {d}' },
+  'ref.order': { en: 'Production order {d}', de: 'Fertigungsauftrag {d}' },
+  'ref.delivery': { en: 'Delivery {d}', de: 'Lieferung {d}' },
+  'ref.so': { en: 'Sales order {d}', de: 'Kundenauftrag {d}' },
+  'ref.none': { en: 'No linked document', de: 'Ohne Bezugsbeleg' },
+  'ref.no.po': { en: 'No purchase order yet', de: 'Noch keine Bestellung' },
+  'ref.no.order': { en: 'No production order yet', de: 'Noch kein Fertigungsauftrag' },
+  'ref.no.delivery': { en: 'No delivery yet', de: 'Noch keine Lieferung' },
+  'm.initial': { en: 'initial stock', de: 'Anfangsbestand' },
+  'm.reversed': { en: 'reversed', de: 'storniert' },
+  'm.reversal': { en: 'reversal', de: 'Storno' },
+  'm.missing': { en: 'missing', de: 'fehlt' },
+  'm.duplicate': { en: 'duplicate', de: 'doppelt' },
+  'm.reverses': { en: 'reverses {d}', de: 'storniert {d}' },
+  'm.reversedBy': { en: 'reversed by {d}', de: 'storniert durch {d}' },
+  'op.confirmed': { en: 'Confirmed', de: 'Rückgemeldet' },
+  'op.partial': { en: 'Partially confirmed', de: 'Teilrückgemeldet' },
+  'op.open': { en: 'Not confirmed', de: 'Nicht rückgemeldet' },
+  'op.reversed': { en: 'Reversed', de: 'Storniert' },
+  'op.unknown': { en: 'Unknown', de: 'Unbekannt' },
+  'h.final': { en: 'Final confirmation {n}', de: 'Endrückmeldung {n}' },
+  'h.partial': { en: 'Partial confirmation {n}', de: 'Teilrückmeldung {n}' },
+  'h.reversal': { en: 'Reversal {n} of confirmation {of}', de: 'Storno {n} zu Rückmeldung {of}' },
+  'late.receipt': { en: 'Goods receipt from this order is already posted', de: 'Wareneingang zu diesem Auftrag ist schon gebucht' },
+  'late.delivery': { en: 'The delivery already exists', de: 'Die Lieferung existiert schon' },
   'when': { en: 'When', de: 'Wann' },
   'noStudent': { en: 'Student not found in this data.', de: 'Studierende:r nicht in diesen Daten.' },
   // setup
