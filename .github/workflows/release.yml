@@ -10,6 +10,7 @@ jobs:
   build:
     if: github.event.repository.private
     strategy:
+      fail-fast: false  # one OS failing must not cancel the other
       matrix:
         include:
           - os: windows-latest

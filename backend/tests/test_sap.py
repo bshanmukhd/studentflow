@@ -122,7 +122,7 @@ def test_only_allow_listed_function_modules_can_be_called():
 
 
 def test_the_code_calls_no_other_function_module():
-    src = "".join(p.read_text() for p in [Path(connectors.__file__), Path(liveload.__file__)])
+    src = "".join(p.read_text(encoding="utf-8") for p in [Path(connectors.__file__), Path(liveload.__file__)])
     called = set(re.findall(r"""\.call\(\s*["']([A-Z0-9_]+)["']""", src))
     assert called and called <= connectors.ALLOWED_FMS
     assert not re.search(r"BAPI_|BDC_|_INSERT|_UPDATE|_MODIFY|CALL TRANSACTION", src)

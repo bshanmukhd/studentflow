@@ -235,7 +235,7 @@ def test_real_log_against_course_bpmn():
 
     df = read_table(REAL_P2P)
     ds = store.get_dataset(import_frame(df, eventlog.suggest_mapping(df), "r", "P2P")["dataset_id"])
-    conformance.save_model(ds, name="t", kind="bpmn", bpmn=USER_BPMN.read_text(),
+    conformance.save_model(ds, name="t", kind="bpmn", bpmn=USER_BPMN.read_text(encoding="utf-8"),
                            limits={"Create RFQ": 3, "Maintain Quotation": 3, "Reject Quotation": 2})
     res = conformance.results(ds, {})
     rows = {(r["class"], r["activity"], r["detail"]): r["cases"] for r in res["table"]}

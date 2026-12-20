@@ -5,7 +5,7 @@ import pytest
 
 from studentflow import diagnosis, students
 
-EXPECTED = json.loads((Path(__file__).parents[2] / "samples" / "expected_issues.json").read_text())
+EXPECTED = json.loads((Path(__file__).parents[2] / "samples" / "expected_issues.json").read_text(encoding="utf-8"))
 
 # planted issue in the sample generator -> diagnosis rule that must explain it (None = allowed, no issue)
 PLANTED_TO_RULE = {

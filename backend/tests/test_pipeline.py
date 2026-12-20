@@ -124,7 +124,7 @@ def test_zip_upload_with_junk(client, tmp_path):
 
 
 def test_user_template_upload_and_delete(client):
-    text = (config.ROOT / "config" / "pipelines" / "p2p.yaml").read_text().replace("id: p2p", "id: my_p2p", 1)
+    text = (config.ROOT / "config" / "pipelines" / "p2p.yaml").read_text(encoding="utf-8").replace("id: p2p", "id: my_p2p", 1)
     assert client.post("/api/pipelines/templates/check", json={"text": text}).json()["ok"]
     assert client.post("/api/pipelines/templates/check", json={"text": "id: [oops"}).json()["ok"] is False
     s = client.post("/api/pipelines/templates", json={"text": text}).json()

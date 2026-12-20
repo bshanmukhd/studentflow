@@ -102,7 +102,7 @@ def test_mto_operation_not_confirmed_fills_order_and_operation(client, on):
 def test_every_rule_specific_issue_in_the_samples_has_a_guide(client, on):
     import json
 
-    expected = json.loads((config.SAMPLES_DIR / "expected_issues.json").read_text())
+    expected = json.loads((config.SAMPLES_DIR / "expected_issues.json").read_text(encoding="utf-8"))
     exs = {"p2p": "gbi_mm_p2p", "mto": "bpro_u03_mto", "o2c": "gbi_sd_o2c", "mts": "gbi_pp_mts"}
     generic = {"reversal", "throughput_outlier", "extra_step"}  # no single SAP step to point to
     not_in_case_study = {"Complete Technically"}  # the PP case study has no technical completion step
