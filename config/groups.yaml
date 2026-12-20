@@ -12,12 +12,16 @@ groups:
     user_pattern: "^BPRO-(?P<sid>[A-Z0-9]{2})$"
     runs:
       tutorial: { material_pattern: "^BP-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$" }
-      project: { material_pattern: "^BPW-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$" }
+      project: { material_pattern: "^BPA-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$" }
   - id: gpro
     name: GPRO
     user_pattern: "^GPRO-(?P<sid>[A-Z0-9]{2})$"
-    runs: { tutorial: {}, project: {} }
-  - id: caa
-    name: CAA
-    user_pattern: "^CAA-(?P<sid>[A-Z0-9]{2})$"
-    runs: { tutorial: {}, project: {} }
+    runs:
+      tutorial: { material_pattern: "^GP\\-[A-Z0-9-]+-(?P<sid>[A-Z0-9]{2})$" }
+      project: { material_pattern: "^GPA\\-[A-Z0-9-]+-(?P<sid>[A-Z0-9]{2})$" }
+  - id: cae
+    name: CAE
+    user_pattern: "^CAE-(?P<sid>[A-Z0-9]{2})$"
+    runs:
+      tutorial: { material_pattern: "^CA\\-[A-Z0-9-]+-(?P<sid>[A-Z0-9]{2})$" }
+      project: { material_pattern: "^CAA\\-[A-Z0-9-]+-(?P<sid>[A-Z0-9]{2})$" }

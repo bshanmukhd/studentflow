@@ -1,7 +1,7 @@
 """Synthetic make-to-order client with three course groups, for the course view and its tests.
 
-BPRO uses the configured prefixes (BP- tutorial, BPW- project). GPRO (GT-/GX-) and CAA (CT-/CP-) use prefixes the
-default configuration does not know yet, so discovery has something to find. EXPECTED lists every student's status.
+Its user IDs and material prefixes follow the default configuration (config/groups.yaml): BP-/BPA- for BPRO, GP-/GPA-
+for GPRO, CA-/CAA- for CAE. EXPECTED lists every student's status.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from .raw import _frames
 # to the sales order: documents are found by material); twoso: a complete first sales order, then a second one stuck
 # after its first purchase order (the other requisition is not converted)
 PLAN = {
-    "BPRO": {"prefix": {"tutorial": "BP-", "project": "BPW-"}, "students": {
+    "BPRO": {"prefix": {"tutorial": "BP-", "project": "BPA-"}, "students": {
         "BPRO-01": ("complete", "complete"),
         "BPRO-02": ("retry", "k7"),
         "BPRO-03": ("complete", "issue:reversed"),
@@ -36,17 +36,17 @@ PLAN = {
         "BPRO-13": ("x:revconf", "k5"),
         "BPRO-14": ("twoso", "x:noacct"),
     }, "roster_only": ["BPRO-09", "BPRO-10"]},
-    "GPRO": {"prefix": {"tutorial": "GT-", "project": "GX-"}, "students": {
+    "GPRO": {"prefix": {"tutorial": "GP-", "project": "GPA-"}, "students": {
         "GPRO-01": ("complete", "complete"),
         "GPRO-02": ("complete", "k5"),
         "GPRO-03": ("k9", "not_started"),
         "GPRO-04": ("issue:repeated", "master"),
     }, "roster_only": ["GPRO-05"]},
-    "CAA": {"prefix": {"tutorial": "CT-", "project": "CP-"}, "students": {
-        "CAA-01": ("complete", "stuck3"),
-        "CAA-02": ("complete", "complete"),
-        "CAA-03": ("not_started", "not_started"),
-        "CAA-04": ("master", "not_started"),
+    "CAE": {"prefix": {"tutorial": "CA-", "project": "CAA-"}, "students": {
+        "CAE-01": ("complete", "stuck3"),
+        "CAE-02": ("complete", "complete"),
+        "CAE-03": ("not_started", "not_started"),
+        "CAE-04": ("master", "not_started"),
     }, "roster_only": []},
 }
 EXPECTED = {  # scenario -> status

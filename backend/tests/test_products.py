@@ -43,7 +43,7 @@ def test_projects_in_students_and_conformance(client):
     client.post("/api/course/sample")
     ds_id = client.post("/api/rawsets/course_sample/build", json={"template": "mto", "name": "Course"}).json()["dataset_id"]
     base = f"/api/datasets/{ds_id}"
-    assert [p["part"] for p in store.get_dataset(ds_id)["meta"]["products"]["BPW-GEARBOX"]] == ["BPW-SHAFT", "BPW-GEARSET", "BPW-GEARBOX"]
+    assert [p["part"] for p in store.get_dataset(ds_id)["meta"]["products"]["BPA-GEARBOX"]] == ["BPA-SHAFT", "BPA-GEARSET", "BPA-GEARBOX"]
     cases = client.get(f"{base}/cases", params={"size": 200}).json()["rows"]
     case = {(c["student"], c["product"]): c["case_id"] for c in cases}
 
@@ -51,7 +51,7 @@ def test_projects_in_students_and_conformance(client):
         return client.get(f"{base}/students/{student}", params={"case": case[student, product]}).json()
 
     for _ in range(2):  # first by the most common path, then with a target model
-        for student, product in (("BPRO-01", "BPW-EBIKE"), ("BPRO-07", "BPW-GEARBOX")):
+        for student, product in (("BPRO-01", "BPA-EBIKE"), ("BPRO-07", "BPA-GEARBOX")):
             r = report(student, product)
             assert r["product"] == product
             assert {i["label"]: i["state"] for i in r["checklist"] if i["state"] != "done"} == {}
@@ -63,11 +63,11 @@ def test_projects_in_students_and_conformance(client):
         target = TUTORIAL[:1] + ["Run MRP"] + TUTORIAL[1:]  # requisitions from MRP carry the sales order (EBKN)
         client.post(f"{base}/model/sequence", json={"steps": [{"activity": a} for a in target]})
 
-    gear = case["BPRO-07", "BPW-GEARBOX"]
+    gear = case["BPRO-07", "BPA-GEARBOX"]
     assert conformance.case_deviations(store.get_dataset(ds_id), gear)["n_dev"] == 0
-    assert {m["mark"] for m in report("BPRO-07", "BPW-GEARBOX")["lanes"]} <= {"ok", "allowed"}
-    m = client.get(f"{base}/model", params={"product": "BPW-GEARBOX"}).json()["model"]
-    assert m["product"] == "BPW-GEARBOX" and "Create Production Order (BPW-SHAFT)" in [t["label"] for t in m["tasks"]]
+    assert {m["mark"] for m in report("BPRO-07", "BPA-GEARBOX")["lanes"]} <= {"ok", "allowed"}
+    m = client.get(f"{base}/model", params={"product": "BPA-GEARBOX"}).json()["model"]
+    assert m["product"] == "BPA-GEARBOX" and "Create Production Order (BPA-SHAFT)" in [t["label"] for t in m["tasks"]]
     assert client.get(f"{base}/model").json()["model"]["product"] is None
-    res = client.get(f"{base}/conformance", params={"f": '{"attrs":{"product":["BPW-GEARBOX"]}}'}).json()
+    res = client.get(f"{base}/conformance", params={"f": '{"attrs":{"product":["BPA-GEARBOX"]}}'}).json()
     assert res["summary"]["rate"] == 1 and all(s["done"] == 1 for s in res["steps"])

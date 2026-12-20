@@ -15,10 +15,10 @@ def _cfg(**confirmed):
     cfg = course.normalize({"stuck_days": 7, "groups": [
         {"id": "bpro", "name": "BPRO", "user_pattern": "^BPRO-(?P<sid>[A-Z0-9]{2})$",
          "runs": {"tutorial": {"material_pattern": "^BP-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$"},
-                  "project": {"material_pattern": "^BPW-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$"}},
+                  "project": {"material_pattern": "^BPA-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$"}},
          "roster": [", ".join(synth.roster()["bpro"])]},
         {"id": "gpro", "name": "GPRO", "user_pattern": "^GPRO-(?P<sid>[A-Z0-9]{2})$", "runs": {}},
-        {"id": "caa", "name": "CAA", "user_pattern": "^CAA-(?P<sid>[A-Z0-9]{2})$", "runs": {}},
+        {"id": "cae", "name": "CAE", "user_pattern": "^CAE-(?P<sid>[A-Z0-9]{2})$", "runs": {}},
     ]})
     for gid, runs in confirmed.items():
         for run, prefix in runs.items():
@@ -43,9 +43,9 @@ def _status(res, user, run):
 def test_patterns_capture_the_student_number():
     assert course.sid_of("^BPRO-(?P<sid>[A-Z0-9]{2})$", "BPRO-07") == "07"
     assert course.sid_of("^BPRO-(?P<sid>[A-Z0-9]{2})$", "GPRO-07") is None
-    assert course.sid_of("^BP-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$", "BPW-MBIKE-07") is None  # project, not tutorial
+    assert course.sid_of("^BP-[A-Z0-9]+-(?P<sid>[A-Z0-9]{2})$", "BPA-MBIKE-07") is None  # project, not tutorial
     assert course.sid_of(course.suggested_pattern("BP-"), "BP-ENGINE-07") == "07"
-    assert course.prefix_of("GX-EBIKE-03") == "GX-"
+    assert course.prefix_of("GPA-EBIKE-03") == "GPA-"
 
 
 def test_config_rejects_patterns_without_a_student_number():
@@ -56,8 +56,8 @@ def test_config_rejects_patterns_without_a_student_number():
 
 
 def test_roster_lines_with_labels_and_ranges():
-    r = course.parse_roster(["user,label\nBPRO-01,Anna\nBPRO-03..04", "CAA-01"])
-    assert r == {"BPRO-01": "Anna", "BPRO-03": None, "BPRO-04": None, "CAA-01": None}
+    r = course.parse_roster(["user,label\nBPRO-01,Anna\nBPRO-03..04", "CAE-01"])
+    assert r == {"BPRO-01": "Anna", "BPRO-03": None, "BPRO-04": None, "CAE-01": None}
 
 
 def test_material_roles_come_from_the_bom_not_the_names():
@@ -124,19 +124,19 @@ def test_unconfirmed_groups_are_not_analysed_and_discovery_suggests_prefixes(res
     assert {s["runs"]["tutorial"]["status"] for s in g["students"]} == {"unconfirmed"}
     d = next(g for g in result["discovery"]["groups"] if g["id"] == "gpro")
     sugg = {r["prefix"]: r["suggested"] for r in d["prefixes"]}
-    assert sugg == {"GT-": "tutorial", "GX-": "project"}
+    assert sugg == {"GP-": "tutorial", "GPA-": "project"}
     assert [u["prefix"] for u in result["discovery"]["unknown_users"]] == ["TMP-"]
 
 
 def test_confirming_prefixes_makes_the_group_appear(tables):
-    res = course.analyse(tables, _cfg(gpro={"tutorial": "GT-", "project": "GX-"}), now=NOW)
+    res = course.analyse(tables, _cfg(gpro={"tutorial": "GP-", "project": "GPA-"}), now=NOW)
     for user, scen in synth.PLAN["GPRO"]["students"].items():
         for run, sc in zip(("tutorial", "project"), scen, strict=True):
             assert _status(res, user, run) == synth.expected_status(sc), (user, run, sc)
 
 
 def test_overview_counts_match_the_plan(tables):
-    cfg = _cfg(gpro={"tutorial": "GT-", "project": "GX-"}, caa={"tutorial": "CT-", "project": "CP-"})
+    cfg = _cfg(gpro={"tutorial": "GP-", "project": "GPA-"}, cae={"tutorial": "CA-", "project": "CAA-"})
     for g in cfg["groups"]:
         g["roster"] = [", ".join(synth.roster()[g["id"]])]
     res = course.analyse(tables, cfg, now=NOW)
@@ -154,8 +154,8 @@ def test_confirm_saves_the_pattern(monkeypatch, tmp_path):
     from studentflow import config
 
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    cfg = course.confirm(copy.deepcopy(_cfg()), "caa", "tutorial", "CT-")
-    assert course.load_config()["groups"][2]["runs"]["tutorial"]["material_pattern"] == course.suggested_pattern("CT-")
+    cfg = course.confirm(copy.deepcopy(_cfg()), "cae", "tutorial", "CA-")
+    assert course.load_config()["groups"][2]["runs"]["tutorial"]["material_pattern"] == course.suggested_pattern("CA-")
     assert cfg["groups"][2]["runs"]["project"]["material_pattern"] is None
 
 
@@ -168,7 +168,7 @@ def test_analysis_is_fast(tables):
 
 
 def test_api_end_to_end(client, monkeypatch, tmp_path):
-    """Sample source -> overview -> confirm GPRO prefixes -> GPRO runs appear -> student page."""
+    """Sample source -> overview (all groups confirmed by the default config) -> confirming again keeps it -> student page."""
     from studentflow import config
 
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
@@ -179,8 +179,8 @@ def test_api_end_to_end(client, monkeypatch, tmp_path):
     assert len(bpro["students"]) == 14  # 12 with data + 2 roster students
     assert bpro["runs"]["project"]["counts"]["not_started"] == 5
     gpro = next(g for g in ov["groups"] if g["id"] == "gpro")
-    assert gpro["runs"]["tutorial"] == {"confirmed": False}
-    for run, prefix in (("tutorial", "GT-"), ("project", "GX-")):
+    assert gpro["runs"]["tutorial"]["confirmed"] is True
+    for run, prefix in (("tutorial", "GP-"), ("project", "GPA-")):
         assert client.post("/api/course/confirm", json={"group": "gpro", "run": run, "prefix": prefix}).status_code == 200
     ov = client.get("/api/course", params={"source": "course_sample"}).json()
     gpro = next(g for g in ov["groups"] if g["id"] == "gpro")
