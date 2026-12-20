@@ -2,10 +2,12 @@ import clsx from 'clsx'
 import { AlertTriangle, Ban, CheckCircle2, ChevronDown, CircleDashed, CircleHelp, CircleSlash, Package, Undo2, X, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { fmtTs, useCt, type Attempt, type MissingTable, type Movement, type Operation, type Ref } from '../lib/course'
+import { fmtQty } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 
-/** What was clicked: `event` is a timeline entry (movement id or order/operation), `step` a checklist step. */
-export type Selection = { key: string; event: string | null; step: string | null } | null
+/** What was clicked: `event` is a timeline entry (movement id or order/operation), `step` a checklist step,
+ * `doc` a document number other panels refer to (purchase order, production order, delivery). */
+export type Selection = { key: string; event: string | null; step: string | null; doc?: string | null; material?: string | null } | null
 
 const MOVE: Record<Movement['state'], { icon: LucideIcon; cls: string }> = {
   posted: { icon: CheckCircle2, cls: 'text-ok' },
@@ -22,11 +24,21 @@ const OP: Record<Operation['state'], { icon: LucideIcon; cls: string }> = {
   unknown: { icon: CircleHelp, cls: 'text-muted' },
 }
 
-export function RunPanels({ att, missing, sel, onSelect }: { att: Attempt; missing: MissingTable[]; sel: Selection; onSelect: (s: Selection) => void }) {
-  const ct = useCt()
-  const [material, setMaterial] = useState<string | null>(null)
+type Pick = { material: string | null; setMaterial: (m: string | null) => void }
+
+export function RunPanels({ att, missing, sel, onSelect, material, setMaterial }: { att: Attempt; missing: MissingTable[]; sel: Selection; onSelect: (s: Selection) => void } & Pick) {
   return (
     <>
+      <Movements att={att} missing={missing} material={material} clear={() => setMaterial(null)} sel={sel} onSelect={onSelect} />
+      <Operations att={att} missing={missing} material={material} clear={() => setMaterial(null)} sel={sel} onSelect={onSelect} />
+    </>
+  )
+}
+
+/** The sales order's BOM; picking a material filters the panels and highlights the process map. */
+export function Bom({ att, material, setMaterial, sel }: { att: Attempt; sel: Selection } & Pick) {
+  const ct = useCt()
+  return (
       <Section title={ct('materials')} count={String(att.tree.length)}>
         <div className="p-4">
           {!att.bom_known && <p className="mb-2 text-[0.9em] text-warn">{ct('noBom', { m: att.material })}</p>}
@@ -35,7 +47,7 @@ export function RunPanels({ att, missing, sel, onSelect }: { att: Attempt; missi
             {att.tree.map((n) => (
               <li key={n.material} style={{ paddingLeft: `${n.level * 1.1}rem` }}>
                 <button aria-pressed={material === n.material} onClick={() => setMaterial(material === n.material ? null : n.material)}
-                  className={clsx('w-full rounded px-1 py-0.5 text-left hover:bg-surface-2', material === n.material && 'bg-accent-soft')}>
+                  className={clsx('w-full rounded px-1 py-0.5 text-left hover:bg-surface-2', material === n.material ? 'bg-accent-soft' : sel?.material === n.material && 'outline outline-2 -outline-offset-2 outline-accent')}>
                   <span className="font-mono">{n.material}</span> <span className="text-muted">· {ct(`role.${n.role}`)}{n.text ? ` · ${n.text}` : ''}</span>
                 </button>
               </li>
@@ -43,9 +55,6 @@ export function RunPanels({ att, missing, sel, onSelect }: { att: Attempt; missi
           </ul>
         </div>
       </Section>
-      <Movements att={att} missing={missing} material={material} clear={() => setMaterial(null)} sel={sel} onSelect={onSelect} />
-      <Operations att={att} missing={missing} material={material} clear={() => setMaterial(null)} sel={sel} onSelect={onSelect} />
-    </>
   )
 }
 
@@ -103,7 +112,7 @@ function MovementRow({ r, k, sel, onSelect }: { r: Movement; k: string; sel: Sel
   const ct = useCt()
   const { lang } = useI18n()
   const { icon: Icon, cls } = MOVE[r.state]
-  const on = sel?.key === k
+  const on = sel?.key === k || (!!sel?.doc && r.ref.number === sel.doc)
   const gone = r.state === 'reversed' || r.state === 'reversal'
   return (
     <li>
@@ -138,20 +147,20 @@ function Operations({ att, missing, material, clear, sel, onSelect }: PanelProps
   const orders = o.orders.filter((x) => !material || x.material === material)
   return (
     <Section title={ct('p.ops')} count={o.total === null ? '–' : `${o.done}/${o.total} ${ct('op.confirmed').toLowerCase()}`}>
-      <Missing tables={missing.filter((x) => x.table !== 'MATDOC')} />
+      <Missing tables={missing.filter((x) => ['AFKO', 'AFVC', 'CRHD', 'AFRU', 'JEST'].includes(x.table))} />
       {material && <div className="px-4 pt-3"><MaterialChip material={material} clear={clear} /></div>}
       <div className="max-h-[30rem] overflow-auto py-2">
         {!orders.length && <p className="px-4 py-2 text-[0.92em] text-muted">{o.orders.length ? ct('p.noOrderFor', { m: material ?? '' }) : ct('p.noOrders')}</p>}
         {orders.map((x) => (
           <section key={x.order} className="py-1">
-            <h3 className="px-4 pt-1 text-[0.88em] font-semibold">{ct('ref.order', { d: Number(x.order) || x.order })} · <span className="font-mono font-normal">{x.material}</span></h3>
-            <p className="px-4 pb-1 text-[0.85em] text-muted">
+            <h3 className={clsx('px-4 pt-1 text-[0.88em] font-semibold', sel?.doc === x.order && 'bg-accent-soft')}>{ct('ref.order', { d: Number(x.order) || x.order })} · <span className="font-mono font-normal">{x.material}</span></h3>
+            <p className={clsx('px-4 pb-1 text-[0.85em] text-muted', sel?.doc === x.order && 'bg-accent-soft')}>
               {x.qty != null && `${fmtQty(x.qty, lang)} ${x.unit ?? ''} · `}{x.status.length > 0 && `${x.status.join(' ')} · `}{o.total === null ? '' : x.total ? ct('p.opsOf', { done: x.done, total: x.total }) : ct('p.noOps')}
             </p>
             <ul>
               {x.ops.map((p) => {
                 const { icon: Icon, cls } = OP[p.state]
-                const on = sel?.key === p.key
+                const on = sel?.key === p.key || sel?.event === p.id
                 return (
                   <li key={p.key}>
                     <button aria-pressed={on} onClick={() => onSelect(on ? null : { key: p.key, event: p.id, step: 'confirm' })}
@@ -229,5 +238,4 @@ function refName(ct: ReturnType<typeof useCt>, ref: Ref) {
   return ct(ref.number || ref.kind === 'none' ? `ref.${ref.kind}` : `ref.no.${ref.kind}`, { d: Number(ref.number) || (ref.number ?? '') })
 }
 
-const fmtQty = (n: number, lang: string) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB')
 const fmtDay = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: 'short' })

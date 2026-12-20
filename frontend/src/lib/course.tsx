@@ -42,7 +42,17 @@ export type Attempt = {
   movements: { items: Movement[]; done: number; total: number } | null
   operations: { orders: Order[]; done: number | null; total: number | null }
   tree: { material: string; role: 'finished' | 'assembly' | 'purchased'; level: number; parent: string | null; text: string | null }[]
+  map: OrderMap
 }
+// process map of one sales order (backend: studentflow/ordermap.py)
+export type MapDoc = {
+  kind: 'so' | 'pr' | 'po' | 'prod' | 'confirm' | 'movement' | 'delivery' | 'billing'; number: string; material: string | null; ts: string | null; user: string | null
+  qty?: number | null; unit?: string | null; match?: 'account' | 'material'; date?: string | null; by_mrp?: boolean; po?: string | null
+  vendor?: string | null; net?: number | null; gr?: 'received' | 'reversed' | 'open'; delivered?: number | null; status?: string[]
+  ops_done?: number | null; ops_total?: number | null; item?: string | null; counter?: string | null; final?: boolean
+  state?: 'posted' | 'cancelled' | 'cancellation' | Movement['state']; id?: string; type?: string | null; label?: { en: string; de: string }; ref?: Ref
+}
+export type OrderMap = { docs: Partial<Record<string, MapDoc[]>>; tcode: Record<string, string> }
 // goods movement and operation panels (backend: studentflow/panels.py)
 export type Ref = { kind: 'po' | 'order' | 'delivery' | 'so' | 'none'; number: string | null; item: string | null }
 export type Movement = {
@@ -58,6 +68,7 @@ export type Operation = {
 export type Order = { order: string; material: string | null; qty: number | null; unit: string | null; status: string[]; done: number; total: number; ops: Operation[] }
 export type StudentDetail = {
   missing_tables: MissingTable[]
+  dataset: string | null
   student: string; label: string | null; group: string; steps: Step[]
   runs: Record<RunId, { summary: RunStatus; attempts: Attempt[]; master: { prefix: string | null; materials: { material: string; text: string | null; beskz: string | null; components: string[] }[]; boms: number } }>
 }
@@ -163,7 +174,7 @@ const T: Record<string, { en: string; de: string }> = {
   // goods movement and operation panels
   'p.moves': { en: 'Goods movements', de: 'Warenbewegungen' },
   'p.ops': { en: 'Operations', de: 'Vorgänge' },
-  'p.pick': { en: 'Click a material to filter the two panels below.', de: 'Klicke auf ein Material, um die beiden Bereiche darunter zu filtern.' },
+  'p.pick': { en: 'Click a material to highlight it in the process map and filter the goods movements and operations.', de: 'Klicke auf ein Material, um es in der Prozesslandkarte hervorzuheben und Warenbewegungen und Vorgänge zu filtern.' },
   'p.clear': { en: 'Remove filter {m}', de: 'Filter {m} entfernen' },
   'p.noMoves': { en: 'No goods movements – first expected: {what} {doc} ({tcode}, {t})', de: 'Keine Warenbewegungen – als Erstes erwartet: {what} {doc} ({tcode}, {t})' },
   'p.noMovesDoc': { en: 'No goods movements – first expected: {what} for {m}, once that document exists ({tcode}, {t})', de: 'Keine Warenbewegungen – als Erstes erwartet: {what} für {m}, sobald der Beleg existiert ({tcode}, {t})' },
@@ -180,7 +191,48 @@ const T: Record<string, { en: string; de: string }> = {
   'p.scrap': { en: 'scrap', de: 'Ausschuss' },
   'p.denied': { en: 'No read access to {t} – ask admin for S_TABU_NAM.', de: 'Kein Lesezugriff auf {t} – Admin um S_TABU_NAM bitten.' },
   'p.notLoaded': { en: '{t} is not in this data yet – press “Refresh now” for the SAP connection, or upload the table.', de: '{t} ist noch nicht in diesen Daten – die SAP-Verbindung aktualisieren oder die Tabelle hochladen.' },
-  'p.tables': { en: 'Tables missing for the goods movement and operation panels', de: 'Fehlende Tabellen für Warenbewegungen und Vorgänge' },
+  'p.tables': { en: 'Tables missing for the process map, goods movement and operation panels', de: 'Fehlende Tabellen für Prozesslandkarte, Warenbewegungen und Vorgänge' },
+  // process map per sales order
+  'map.title': { en: 'Process map of sales order {so}', de: 'Prozesslandkarte zu Kundenauftrag {so}' },
+  'map.hint': { en: 'Event log of this sales order. Click an activity to see its SAP documents.', de: 'Ereignisprotokoll dieses Kundenauftrags. Klicke auf eine Aktivität, um ihre SAP-Belege zu sehen.' },
+  'map.noLog': { en: 'No event log built from this data yet – build one under Data (template Make-to-Order).', de: 'Aus diesen Daten wurde noch kein Ereignisprotokoll erstellt – unter Daten anlegen (Vorlage Make-to-Order).' },
+  'map.noCase': { en: 'This sales order is not in the event log yet – refresh the SAP connection.', de: 'Dieser Kundenauftrag ist noch nicht im Ereignisprotokoll – SAP-Verbindung aktualisieren.' },
+  'map.emptyAct': { en: 'No documents found for “{a}” in this sales order.', de: 'Keine Belege zu „{a}“ in diesem Kundenauftrag gefunden.' },
+  'map.fit': { en: 'Fit to view', de: 'Ganz anzeigen' },
+  'map.docs': { en: '{n} documents', de: '{n} Belege' },
+  'map.empty': { en: 'No documents for “{step}” in this sales order yet – expected with {tcode}.', de: 'Noch keine Belege für „{step}“ in diesem Kundenauftrag – erwartet mit {tcode}.' },
+  'map.empty.pr': { en: 'No purchase requisitions for this sales order yet – expected after MRP (MD04).', de: 'Noch keine Bestellanforderungen zu diesem Kundenauftrag – erwartet nach der Disposition (MD04).' },
+  'map.close': { en: 'Close documents', de: 'Belege schließen' },
+  'map.show': { en: 'Display in SAP with {t}', de: 'In SAP anzeigen mit {t}' },
+  'map.copy': { en: 'Copy {d}', de: '{d} kopieren' },
+  'map.copied': { en: 'Copied', de: 'Kopiert' },
+  'map.byMaterial': { en: 'matched by material', de: 'über Material zugeordnet' },
+  'map.byMaterialTip': { en: 'No account assignment to this sales order: found by the student’s BOM material, user and time.', de: 'Keine Kontierung auf diesen Kundenauftrag: über Stücklistenmaterial, Benutzer und Zeit gefunden.' },
+  'map.tableMissing': { en: '{t} not readable – shown with less detail', de: '{t} nicht lesbar – mit weniger Details angezeigt' },
+  'map.edge': { en: '{n}× · median {d}', de: '{n}× · Median {d}' },
+  'k.so': { en: 'Sales order', de: 'Kundenauftrag' },
+  'k.pr': { en: 'Purchase requisitions', de: 'Bestellanforderungen' },
+  'k.po': { en: 'Purchase orders', de: 'Bestellungen' },
+  'k.prod': { en: 'Production orders', de: 'Fertigungsaufträge' },
+  'k.confirm': { en: 'Confirmations', de: 'Rückmeldungen' },
+  'k.movement': { en: 'Goods movements', de: 'Warenbewegungen' },
+  'k.delivery': { en: 'Deliveries', de: 'Lieferungen' },
+  'k.billing': { en: 'Billing documents', de: 'Fakturen' },
+  'd.created': { en: 'created {t} by {u}', de: 'angelegt {t} von {u}' },
+  'd.converted': { en: 'converted to PO {d}', de: 'umgesetzt in Bestellung {d}' },
+  'd.notConverted': { en: 'not converted to a PO', de: 'nicht in Bestellung umgesetzt' },
+  'd.byMrp': { en: 'from MRP', de: 'aus Disposition' },
+  'd.vendor': { en: 'vendor {v}', de: 'Lieferant {v}' },
+  'd.net': { en: 'net value {v}', de: 'Nettowert {v}' },
+  'gr.received': { en: 'Goods received', de: 'Ware eingegangen' },
+  'gr.reversed': { en: 'Goods receipt reversed', de: 'Wareneingang storniert' },
+  'gr.open': { en: 'No goods receipt yet', de: 'Noch kein Wareneingang' },
+  'd.planned': { en: '{p} planned · {d} delivered {u}', de: '{p} geplant · {d} geliefert {u}' },
+  'd.final': { en: 'final', de: 'Endrückmeldung' },
+  'd.partial': { en: 'partial', de: 'Teilrückmeldung' },
+  'd.cancelled': { en: 'cancelled', de: 'storniert' },
+  'd.cancellation': { en: 'cancellation', de: 'Storno' },
+  'd.op': { en: 'operation {v}', de: 'Vorgang {v}' },
   'p.heat': { en: 'Goods movements and operations', de: 'Warenbewegungen und Vorgänge' },
   'p.heat.movements': { en: 'Goods movements complete', de: 'Warenbewegungen vollständig' },
   'p.heat.operations': { en: 'Operations confirmed', de: 'Vorgänge rückgemeldet' },

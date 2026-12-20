@@ -60,7 +60,8 @@ def test_projects_in_students_and_conformance(client):
         co = client.get(f"{base}/cohort").json()
         assert "Create Production Order" in [s["label"] for s in co["steps"]]  # one column for all parts
         assert all(len(s["cells"]) == len(co["steps"]) for s in co["students"])
-        client.post(f"{base}/model/sequence", json={"steps": [{"activity": a} for a in TUTORIAL]})
+        target = TUTORIAL[:1] + ["Run MRP"] + TUTORIAL[1:]  # requisitions from MRP carry the sales order (EBKN)
+        client.post(f"{base}/model/sequence", json={"steps": [{"activity": a} for a in target]})
 
     gear = case["BPRO-07", "BPW-GEARBOX"]
     assert conformance.case_deviations(store.get_dataset(ds_id), gear)["n_dev"] == 0

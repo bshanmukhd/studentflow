@@ -310,26 +310,28 @@ source:
       where_from: { STLNR: STKO.STLNR }
     EBAN:  # by material, not creator: MRP-created requisitions have the MRP run as creator ("MRP Controll")
       key: [BANFN, BNFPO]
-      fields: [MATNR, ERNAM, ERDAT, ESTKZ, EKGRP, DISPO, LOEKZ, CREATIONDATE, CREATIONTIME]
+      fields: [MATNR, MENGE, MEINS, BADAT, EBELN, EBELP, ERNAM, ERDAT, ESTKZ, EKGRP, DISPO, LOEKZ, CREATIONDATE, CREATIONTIME]
       where_from: { MATNR: MARA.MATNR }
       delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
-    EBKN:
+    EBKN:      # optional: without it, requisitions are matched to the sales order by material
       key: [BANFN, BNFPO, ZEBKN]
       fields: [VBELN]
       where_from: { BANFN: EBAN.BANFN }
+      optional: true
     EKKO:
       key: [EBELN]
-      fields: [BSTYP, ERNAM, EKGRP, AEDAT]
+      fields: [BSTYP, LIFNR, ERNAM, EKGRP, AEDAT]
       where: ["ERNAM LIKE '%-%'"]
     EKPO:
       key: [EBELN, EBELP]
-      fields: [BSTYP, MATNR, LOEKZ, CREATIONDATE, CREATIONTIME]
+      fields: [BSTYP, MATNR, MENGE, MEINS, NETWR, LOEKZ, CREATIONDATE, CREATIONTIME]
       where_from: { EBELN: EKKO.EBELN }
       delta: { fields: [CREATIONDATE, CREATIONTIME], tz: UTC }
     EKKN:
       key: [EBELN, EBELP, ZEKKN]
       fields: [VBELN]
       where_from: { EBELN: EKPO.EBELN }
+      optional: true
     AUFK:
       key: [AUFNR]
       fields: [AUART, ERDAT, ERFZEIT, ERNAM, OBJNR]
@@ -337,7 +339,7 @@ source:
       delta: { fields: [ERDAT, ERFZEIT], tz: system }
     AFPO:
       key: [AUFNR, POSNR]
-      fields: [MATNR, KDAUF, PSMNG, MEINS]
+      fields: [MATNR, KDAUF, PSMNG, WEMNG, MEINS]
       where_from: { AUFNR: AUFK.AUFNR }
     # optional: without read access the load goes on and the course view names the missing table
     AFKO:

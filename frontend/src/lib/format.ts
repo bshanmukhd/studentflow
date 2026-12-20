@@ -62,3 +62,5 @@ export function fmtAsOf(iso: string, lang: Lang): string {
     ? d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
     : d.toLocaleString(loc, { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+export const fmtQty = (n: number, lang: string) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB')

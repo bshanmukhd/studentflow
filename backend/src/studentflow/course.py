@@ -18,7 +18,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from . import config, panels, products
+from . import config, ordermap, panels, products
 from .pipeline import parse_dates, parse_times
 from .students import roster as expand_roster
 
@@ -169,10 +169,10 @@ _COLS = {
     "VBAK": ["VBELN", "ERNAM", "ERDAT", "ERZET"], "VBAP": ["VBELN", "POSNR", "MATNR"],
     "MARA": ["MATNR", "ERNAM", "ERSDA"], "MARC": ["MATNR", "BESKZ"], "MAKT": ["MATNR", "MAKTX"],
     "MAST": ["MATNR", "STLNR", "ANNAM"], "STKO": ["STLNR", "ANNAM"], "STPO": ["STLNR", "IDNRK", "MENGE", "ANNAM"],
-    "EBAN": ["BANFN", "BNFPO", "MATNR", "ERNAM", "ESTKZ", "LOEKZ", "CREATIONDATE", "CREATIONTIME", "ERDAT"],
-    "EBKN": ["BANFN", "BNFPO", "VBELN"], "EKKO": ["EBELN", "ERNAM", "BSTYP"],
-    "EKPO": ["EBELN", "EBELP", "MATNR", "BSTYP", "LOEKZ", "CREATIONDATE", "CREATIONTIME"], "EKKN": ["EBELN", "EBELP", "VBELN"],
-    "AUFK": ["AUFNR", "ERNAM", "ERDAT", "ERFZEIT", "OBJNR"], "AFPO": ["AUFNR", "MATNR", "KDAUF", "PSMNG", "MEINS"],
+    "EBAN": ["BANFN", "BNFPO", "MATNR", "MENGE", "MEINS", "BADAT", "EBELN", "EBELP", "ERNAM", "ESTKZ", "LOEKZ", "CREATIONDATE", "CREATIONTIME", "ERDAT"],
+    "EBKN": ["BANFN", "BNFPO", "VBELN"], "EKKO": ["EBELN", "ERNAM", "BSTYP", "LIFNR"],
+    "EKPO": ["EBELN", "EBELP", "MATNR", "MENGE", "MEINS", "NETWR", "BSTYP", "LOEKZ", "CREATIONDATE", "CREATIONTIME"], "EKKN": ["EBELN", "EBELP", "VBELN"],
+    "AUFK": ["AUFNR", "ERNAM", "ERDAT", "ERFZEIT", "OBJNR"], "AFPO": ["AUFNR", "MATNR", "KDAUF", "PSMNG", "WEMNG", "MEINS"],
     "AFKO": ["AUFNR", "AUFPL"], "AFVC": ["AUFPL", "APLZL", "VORNR", "LTXA1", "ARBID", "RUECK", "STEUS", "LOEKZ"],
     "CRHD": ["OBJID", "ARBPL"], "JEST": ["OBJNR", "STAT", "INACT"],
     "AFRU": ["RUECK", "RMZHL", "AUFNR", "VORNR", "ERSDA", "ERZET", "ERNAM", "STOKZ", "STZHL", "AUERU", "LMNGA", "XMNGA", "MEINH"],
@@ -247,7 +247,7 @@ def analyse(frames: dict[str, pd.DataFrame], cfg: dict[str, Any] | None = None, 
     vbak = T["VBAK"].assign(ts=_ts(T["VBAK"], "ERDAT", "ERZET"))
     eban = T["EBAN"].assign(ts=_ts(T["EBAN"], "CREATIONDATE", "CREATIONTIME", utc=True))
     eban.loc[eban.ts.isna(), "ts"] = _ts(eban[eban.ts.isna()], "ERDAT", None)
-    ekpo = T["EKPO"].merge(T["EKKO"][["EBELN", "ERNAM"]], on="EBELN", how="left")
+    ekpo = T["EKPO"].merge(T["EKKO"][["EBELN", "ERNAM", "LIFNR"]], on="EBELN", how="left")
     ekpo = ekpo.assign(ts=_ts(ekpo, "CREATIONDATE", "CREATIONTIME", utc=True))
     orders = T["AFPO"].merge(T["AUFK"], on="AUFNR", how="inner")
     orders = orders.assign(ts=_ts(orders, "ERDAT", "ERFZEIT"))
@@ -300,6 +300,9 @@ def analyse(frames: dict[str, pd.DataFrame], cfg: dict[str, Any] | None = None, 
             a["number"] = i + 1
             _evaluate(a, boms, beskz, texts, eban, ekpo, orders, afru, md, deliveries, billing, links, now, cfg["stuck_days"])
     panels.add(by_user_run, T, md, set(frames))
+    for lst in by_user_run.values():
+        for a in lst:
+            a["map"] = ordermap.build(a)
 
     # ---- master data per user and run (materials created, BOMs)
     mara = T["MARA"].dropna(subset=["ERNAM"])
@@ -544,7 +547,8 @@ def _evaluate(a: dict[str, Any], boms, beskz, texts, eban, ekpo, orders, afru, m
     timeline.sort(key=lambda e: e["ts"] or "")
     a.update({"steps": steps, "issues": issues, "done": n_done, "total": len(STEPS), "status": status, "next": nxt,
               "last_activity": _iso(last), "tree": [{**n, "text": texts.get(n["material"])} for n in tree], "timeline": timeline,
-              "bom_known": known_bom, "_docs": {"po": po, "prod": prod, "dlv": dlv, "conf": conf}})
+              "bom_known": known_bom, "_docs": {"po": po, "prod": prod, "dlv": dlv, "conf": conf, "pr": pr, "bill": bill, "mrp": set(pr[by_mrp].BANFN),
+                        "linked": {"pr": {(x, y) for x, y, s in links["EBAN"] if s == so}, "po": {(x, y) for x, y, s in links["EKPO"] if s == so}}}})
 
 
 def _iso(ts: Any) -> str | None:

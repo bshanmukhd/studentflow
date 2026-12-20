@@ -115,9 +115,10 @@ const MIN_READABLE = 0.72
 const nodeTypes = { activity: ActivityNode }
 const edgeTypes = { dfg: DfgEdgeView }
 
-type Props = { dfg: Dfg; mode: MapMode; pathPct: number; happyOn: boolean; selection: Selection; onSelect: (s: Selection) => void }
+/** `highlight`: activities to emphasise (the rest is dimmed, like outside the happy path). */
+type Props = { dfg: Dfg; mode: MapMode; pathPct: number; happyOn: boolean; selection: Selection; onSelect: (s: Selection) => void; highlight?: Set<string> | null }
 
-function Inner({ dfg, mode, pathPct, happyOn, selection, onSelect }: Props) {
+function Inner({ dfg, mode, pathPct, happyOn, selection, onSelect, highlight }: Props) {
   const { t, lang } = useI18n()
   const dark = useDark()
   const rf = useReactFlow()
@@ -136,8 +137,8 @@ function Inner({ dfg, mode, pathPct, happyOn, selection, onSelect }: Props) {
       width: n.w,
       height: n.h,
       data: {
-        n, mode, happyOn, lang, t,
-        inHappy: happySet.has(n.id) || n.kind !== 'activity',
+        n, mode, lang, t, happyOn: happyOn || !!highlight,
+        inHappy: (highlight ? highlight.has(n.id) : happySet.has(n.id)) || n.kind !== 'activity',
         selected: selection?.kind === 'node' && selection.id === n.id,
       },
       draggable: false,
@@ -152,7 +153,8 @@ function Inner({ dfg, mode, pathPct, happyOn, selection, onSelect }: Props) {
         target: e.target,
         type: 'dfg',
         data: {
-          e, markerId: `sf-arrow-${i}`, mode, color, happyOn, lang, t,
+          e: highlight ? { ...e, happy: highlight.has(e.source) && highlight.has(e.target) } : e,
+          markerId: `sf-arrow-${i}`, mode, color, happyOn: happyOn || !!highlight, lang, t,
           width: strokeWidth(e.count, maxCount),
           selected: selection?.kind === 'edge' && selection.source === e.source && selection.target === e.target,
         },
@@ -160,7 +162,7 @@ function Inner({ dfg, mode, pathPct, happyOn, selection, onSelect }: Props) {
       }
     })
     return { nodes, edges }
-  }, [laid, mode, happyOn, selection, dark, lang, t, happySet])
+  }, [laid, mode, happyOn, selection, dark, lang, t, happySet, highlight])
 
   // Fit the whole map if it stays readable; otherwise keep a readable zoom, anchored at the
   // process start, and let the user scroll down (mouse wheel pans vertically).

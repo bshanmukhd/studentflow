@@ -3,7 +3,8 @@ import clsx from 'clsx'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { RunPanels, type Selection } from '../components/RunPanels'
+import { OrderMap } from '../components/OrderMap'
+import { Bom, RunPanels, type Selection } from '../components/RunPanels'
 import { Card, EmptyState, ErrorBox, Loading, inputCls } from '../components/ui'
 import { api } from '../lib/api'
 import { CELL, RUNS, Progress, StatusPill, fmtTs, useCourseSource, useCt, useStepLabel, type RunId, type StudentDetail } from '../lib/course'
@@ -19,6 +20,7 @@ export function CourseStudentPage() {
   const run = (sp.get('run') as RunId) || 'tutorial'
   const [attemptNo, setAttemptNo] = useState<number | null>(null)
   const [sel, setSel] = useState<Selection>(null)
+  const [material, setMaterial] = useState<string | null>(null)
   const timeline = useRef<HTMLOListElement>(null)
   useEffect(() => { // bring the highlighted event into the timeline's own view, without moving the page
     const li = timeline.current?.querySelector<HTMLElement>('[aria-current]')
@@ -35,7 +37,7 @@ export function CourseStudentPage() {
   const d = q.data
   const r = d.runs[run]
   const att = r.attempts.find((a) => a.number === attemptNo) ?? r.attempts[0]
-  const isHit = (e: { ref?: string; kind: string; document: string }) => !!sel?.event && (e.ref === sel.event || (e.kind === 'confirm' && e.document === sel.event))
+  const isHit = (e: { ref?: string; kind: string; document: string }) => !!sel?.event && (e.ref === sel.event || e.document === sel.event)
   const runName = ct(`run.${run}`)
 
   let empty: string | null = null
@@ -54,7 +56,7 @@ export function CourseStudentPage() {
       </div>
       <div role="tablist" className="flex gap-1 border-b border-line">
         {RUNS.map((x) => (
-          <button key={x} role="tab" aria-selected={run === x} onClick={() => { setSp({ run: x }); setAttemptNo(null); setSel(null) }}
+          <button key={x} role="tab" aria-selected={run === x} onClick={() => { setSp({ run: x }); setAttemptNo(null); setSel(null); setMaterial(null) }}
             className={clsx('-mb-px flex items-center gap-2 border-b-2 px-4 py-2', run === x ? 'border-accent font-medium text-accent' : 'border-transparent text-muted hover:text-ink')}>
             {ct(`run.${x}`)} <StatusPill s={d.runs[x].summary.status} />
           </button>
@@ -75,7 +77,7 @@ export function CourseStudentPage() {
             {att.next && <span>· {ct('col.next')}: <strong>{stepLabel(d.steps, att.next)}</strong></span>}
             <label className="ml-auto flex items-center gap-2">
               <span className="sr-only">{ct('col.attempts')}</span>
-              <select className={inputCls} value={att.number} onChange={(e) => { setAttemptNo(Number(e.target.value)); setSel(null) }}>
+              <select className={inputCls} value={att.number} onChange={(e) => { setAttemptNo(Number(e.target.value)); setSel(null); setMaterial(null) }}>
                 {r.attempts.map((a) => (
                   <option key={a.number} value={a.number}>{ct('attempt', { n: a.number, so: a.sales_order })}{a.current ? ` (${ct('current')})` : ''}</option>
                 ))}
@@ -99,6 +101,11 @@ export function CourseStudentPage() {
               </ul>
             </Card>
           )}
+
+          <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+            <div className="min-w-0"><OrderMap key={`${run}:${att.number}`} att={att} steps={d.steps} dataset={d.dataset} missing={d.missing_tables} material={material} sel={sel} onSelect={setSel} /></div>
+            <div className="min-w-0"><Bom att={att} material={material} setMaterial={setMaterial} sel={sel} /></div>
+          </div>
 
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
             <div className="flex min-w-0 flex-col gap-4">
@@ -131,7 +138,7 @@ export function CourseStudentPage() {
               </Card>
             </div>
             <div className="flex min-w-0 flex-col gap-4">
-              <RunPanels key={`${run}:${att.number}`} att={att} missing={d.missing_tables} sel={sel} onSelect={setSel} />
+              <RunPanels key={`${run}:${att.number}`} att={att} missing={d.missing_tables} sel={sel} onSelect={setSel} material={material} setMaterial={setMaterial} />
             </div>
           </div>
         </>

@@ -18,7 +18,9 @@ from .raw import _frames
 # issue:<kind>, mismatch (complete, material with another student's number), retry (a dropped first attempt),
 # x:<kind> for the goods movement and operation panels: no261 (one order without goods issue), rev101 (a purchase receipt
 # reversed and not posted again), dupgr (a receipt posted twice, plus initial stock), partial (an operation only partially
-# confirmed), revconf (an operation's confirmation cancelled and not repeated)
+# confirmed), revconf (an operation's confirmation cancelled and not repeated), noacct (complete, but no account assignment
+# to the sales order: documents are found by material); twoso: a complete first sales order, then a second one stuck
+# after its first purchase order (the other requisition is not converted)
 PLAN = {
     "BPRO": {"prefix": {"tutorial": "BP-", "project": "BPW-"}, "students": {
         "BPRO-01": ("complete", "complete"),
@@ -32,6 +34,7 @@ PLAN = {
         "BPRO-11": ("x:no261", "x:partial"),
         "BPRO-12": ("x:rev101", "x:dupgr"),
         "BPRO-13": ("x:revconf", "k5"),
+        "BPRO-14": ("twoso", "x:noacct"),
     }, "roster_only": ["BPRO-09", "BPRO-10"]},
     "GPRO": {"prefix": {"tutorial": "GT-", "project": "GX-"}, "students": {
         "GPRO-01": ("complete", "complete"),
@@ -50,6 +53,7 @@ EXPECTED = {  # scenario -> status
     "complete": "complete", "retry": "complete", "mismatch": "complete_issues", "deep": "complete",
     "not_started": "not_started", "master": "master_data",
     "x:no261": "stuck", "x:rev101": "stuck", "x:partial": "complete", "x:dupgr": "complete", "x:revconf": "complete_issues",
+    "twoso": "stuck", "x:noacct": "complete",
 }
 
 
@@ -131,18 +135,27 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
         if "mrp" in done:
             s = next(ts)
             for m in bought:
-                R["EBAN"].append({"BANFN": str(next(n["pr"])), "BNFPO": "00010", "MATNR": m, "ERNAM": "MRP Controll", "ESTKZ": "B", "LOEKZ": None, "DISPO": None,
+                pr = str(next(n["pr"]))
+                R["EBAN"].append({"BANFN": pr, "BNFPO": "00010", "MATNR": m, "ERNAM": "MRP Controll", "ESTKZ": "B", "LOEKZ": None, "DISPO": None,
+                                  "MENGE": "10.000", "MEINS": "EA", "BADAT": d(s), "EBELN": None, "EBELP": None,
                                   "ERDAT": d(s), "CREATIONDATE": d(s - pd.Timedelta(hours=1)), "CREATIONTIME": t(s - pd.Timedelta(hours=1))})
+                if issue != "noacct":
+                    R["EBKN"].append({"BANFN": pr, "BNFPO": "00010", "ZEBKN": "01", "VBELN": so})
         pos = {}
         if "po" in done:
             s = next(ts)
-            for m in bought:
+            for m in bought[:1] if issue == "po1" else bought:
                 for _ in range(2 if issue == "repeated" else 1):
                     po = str(next(n["po"]))
                     pos[m] = po
-                    R["EKKO"].append({"EBELN": po, "ERNAM": user, "BSTYP": "F"})
-                    R["EKPO"].append({"EBELN": po, "EBELP": "00010", "MATNR": m, "BSTYP": "F", "LOEKZ": None,
-                                      "CREATIONDATE": d(s - pd.Timedelta(hours=1)), "CREATIONTIME": t(s - pd.Timedelta(hours=1))})
+                    R["EKKO"].append({"EBELN": po, "ERNAM": user, "BSTYP": "F", "LIFNR": "0000100001"})
+                    R["EKPO"].append({"EBELN": po, "EBELP": "00010", "MATNR": m, "BSTYP": "F", "LOEKZ": None, "MENGE": "10.000", "MEINS": "EA",
+                                      "NETWR": "250.00", "CREATIONDATE": d(s - pd.Timedelta(hours=1)), "CREATIONTIME": t(s - pd.Timedelta(hours=1))})
+                    if issue != "noacct":
+                        R["EKKN"].append({"EBELN": po, "EBELP": "00010", "ZEKKN": "01", "VBELN": so})
+                    pr = next((r for r in R["EBAN"] if r["MATNR"] == m and not r["EBELN"]), None)
+                    if pr:
+                        pr.update(EBELN=po, EBELP="00010")
         if "gr_po" in done:
             s = next(ts)
             for po in {*(r["EBELN"] for r in R["EKPO"] if r["MATNR"] in bought)}:
@@ -160,7 +173,8 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
                 o = f"{next(n['ord']):012d}"
                 orders[m] = o
                 R["AUFK"].append({"AUFNR": o, "ERNAM": user, "ERDAT": d(s), "ERFZEIT": t(s), "AUART": "PP01", "OBJNR": f"OR{o}"})
-                R["AFPO"].append({"AUFNR": o, "POSNR": "0001", "MATNR": m, "KDAUF": None, "PSMNG": "10.000", "MEINS": "EA"})
+                R["AFPO"].append({"AUFNR": o, "POSNR": "0001", "MATNR": m, "KDAUF": None if issue == "noacct" else so, "PSMNG": "10.000",
+                                  "WEMNG": "10.000" if "gr_prod" in done else "0.000", "MEINS": "EA"})
                 R["AFKO"].append({"AUFNR": o, "AUFPL": o[2:]})
                 for i, (vornr, text, wc) in enumerate((("0010", "Prepare parts", "PREP"), ("0020", "Assemble", "ASSY")), 1):
                     R["AFVC"].append({"AUFPL": o[2:], "APLZL": f"{i:08d}", "VORNR": vornr, "LTXA1": text, "ARBID": center(wc),
@@ -224,6 +238,10 @@ def tables(now: pd.Timestamp | None = None) -> dict[str, pd.DataFrame]:
                 full = len(STEP_IDS)
                 if sc == "retry":
                     attempt(user, fin, bom, kind, 3, base - pd.Timedelta(days=5))
+                if sc == "twoso":
+                    attempt(user, fin, bom, kind, full, now - pd.Timedelta(days=40))
+                    attempt(user, fin, bom, kind, 4, now - pd.Timedelta(days=20), issue="po1")
+                    continue
                 if sc.startswith("stuck"):
                     attempt(user, fin, bom, kind, int(sc[5:]), now - pd.Timedelta(days=20))
                 elif sc.startswith("k"):
