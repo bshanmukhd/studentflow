@@ -10,3 +10,4 @@ playwright-report/
 backups/
 .env
 dev_rfc.log
+/dist/

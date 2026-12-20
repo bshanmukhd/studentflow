@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import {
-  AlertTriangle, BarChart3, Database, GitBranch, Gauge, GraduationCap, LayoutDashboard, ListChecks, Microscope, ScrollText, Moon, PanelLeftClose, PanelLeftOpen,
+  AlertTriangle, BarChart3, ClipboardCopy, Power, Database, GitBranch, Gauge, GraduationCap, LayoutDashboard, ListChecks, Microscope, ScrollText, Moon, PanelLeftClose, PanelLeftOpen,
   MessageCircleQuestion, Projector, School, Sun, Users, Workflow,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -146,6 +146,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <button onClick={toggleDark} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={dark ? t('top.theme.light') : t('top.theme.dark')} title={dark ? t('top.theme.light') : t('top.theme.dark')}>
               {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
             </button>
+            <DesktopButtons />
           </div>
         </header>
         {kb.data?.warning && (
@@ -164,5 +165,39 @@ export function Layout({ children }: { children: ReactNode }) {
       </div>
       <CaseDrawer />
     </div>
+  )
+}
+
+/** Packaged app only: copy diagnostics for a bug report, and stop the local server. */
+function DesktopButtons() {
+  const { t } = useI18n()
+  const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<{ desktop: boolean }>('/api/health'), staleTime: Infinity })
+  const [copied, setCopied] = useState(false)
+  const [stopped, setStopped] = useState(false)
+  if (!health.data?.desktop) return null
+  const copy = async () => {
+    await navigator.clipboard.writeText(await (await fetch('/api/diagnostics')).text())
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+  const quit = async () => {
+    if (!confirm(t('top.quitConfirm'))) return
+    await fetch('/api/quit', { method: 'POST' })
+    setStopped(true)
+  }
+  return (
+    <>
+      <button onClick={copy} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-muted hover:bg-surface-2 hover:text-ink" title={t('top.diagnosticsHint')}>
+        <ClipboardCopy size={16} aria-hidden />{copied ? t('top.copied') : t('top.diagnostics')}
+      </button>
+      <button onClick={quit} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-muted hover:bg-surface-2 hover:text-ink">
+        <Power size={16} aria-hidden />{t('top.quit')}
+      </button>
+      {stopped && (
+        <div role="alert" className="fixed inset-0 z-50 grid place-items-center bg-bg p-8 text-center">
+          <div><p className="text-lg font-semibold">{t('top.stopped')}</p><p className="mt-2 text-muted">{t('top.stoppedHint')}</p></div>
+        </div>
+      )}
+    </>
   )
 }

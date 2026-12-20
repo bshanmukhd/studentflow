@@ -3,10 +3,23 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]  # repo root (…/backend/src/studentflow -> …)
-DATA_DIR = Path(os.environ.get("SF_DATA_DIR", ROOT / "data"))
+FROZEN = getattr(sys, "frozen", False)  # the packaged app (PyInstaller): read-only files in the bundle
+
+
+def app_data() -> Path:
+    """Per-user folder for the packaged app's data, so an update never overwrites it."""
+    if sys.platform == "win32":
+        return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "StudentFlow"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "StudentFlow"
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "studentflow"
+
+
+ROOT = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parents[3]  # repo root (…/backend/src/studentflow -> …)
+DATA_DIR = Path(os.environ.get("SF_DATA_DIR", app_data() if FROZEN else ROOT / "data"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH = Path(os.environ.get("SF_DB", DATA_DIR / "studentflow.duckdb"))
 CONFIG_DIR = Path(os.environ.get("SF_CONFIG_DIR", ROOT / "config"))

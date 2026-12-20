@@ -55,3 +55,9 @@ def test_production_order_with_an_unconfirmed_operation(result):
 def test_mrp_requisitions_count_for_both_steps(result):
     docs = _map(result, "BPRO-01", "tutorial")["docs"]
     assert len(docs["mrp"]) == len(docs["pr"]) == 2 and all(p["by_mrp"] for p in docs["pr"])
+
+
+def test_the_synthetic_sample_comes_with_its_event_log(client):
+    client.post("/api/course/sample")
+    s = client.get("/api/course/student/BPRO-11", params={"source": "course_sample"}).json()
+    assert s["dataset"] and client.get(f"/api/datasets/{s['dataset']}/dfg").json()["nodes"]

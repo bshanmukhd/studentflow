@@ -13,7 +13,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import config, course, liveload, ordermap, panels, rawsets, store
+from .. import config, course, liveload, ordermap, panels, pipeline, rawsets, store
 
 router = APIRouter(prefix="/api/course", tags=["course"])
 SAMPLE_ID = "course_sample"
@@ -75,8 +75,15 @@ def make_sample() -> dict[str, Any]:
     with tempfile.TemporaryDirectory() as d:
         z = write_zip(synth.tables(), Path(d) / "course.zip", "SE16N_SAMPLE_COURSE")
         rawsets.add_files(SAMPLE_ID, [("course.zip", z)], Path(d))
+    # its event log too, for the process map on the student page (replacing the one of an earlier sample)
+    rawsets.build(SAMPLE_ID, pipeline.get_template("mto"), replace_id=_dataset_of(SAMPLE_ID))
     _cache.pop(SAMPLE_ID, None)
     return {"id": SAMPLE_ID}
+
+
+def _dataset_of(source: str) -> str | None:
+    """The event log built from these tables, if any."""
+    return next((d["id"] for d in store.list_datasets() if d["meta"].get("pipeline", {}).get("raw_id") == source), None)
 
 
 @router.get("")
@@ -98,7 +105,7 @@ def student(user: str, source: str) -> dict[str, Any]:
         runs[run] = {"summary": row["runs"][run], "attempts": [_attempt(a) for a in reversed(atts)],
                      "master": _master(res, user, run)}
     # the event log built from the same tables: the student page shows its process map per sales order
-    dataset = next((d["id"] for d in store.list_datasets() if d["meta"].get("pipeline", {}).get("raw_id") == source), None)
+    dataset = _dataset_of(source)
     return {"student": user, "label": row.get("label"), "group": row["group"], "runs": runs, "steps": res["steps"], "missing_tables": _missing(source),
             "dataset": dataset}
 

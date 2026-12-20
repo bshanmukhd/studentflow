@@ -1,5 +1,7 @@
 """StudentFlow: process mining for SAP student exercises."""
 
+__version__ = "1.0.0"
+
 
 def main() -> None:
     import os

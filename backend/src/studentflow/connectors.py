@@ -240,7 +240,8 @@ def _map_error(e: Exception, where: str, table: str | None = None) -> ConnectorE
     if name == "LogonError" or "LOGON" in key.upper():
         return ConnectorError("logon", "SAP logon failed: check user, password and client.")
     if name == "CommunicationError" or "COMMUNICATION" in key.upper() or "timeout" in msg.lower():
-        return ConnectorError("network", "Cannot reach the SAP system (network or VPN). " + msg[:200])
+        return ConnectorError("network", "Cannot reach the SAP system. Check your internet connection – some networks block the SAP port; "
+                                         "try another network or the VPN. " + msg[:200])
     if key in ("NOT_AUTHORIZED", "TABLE_NOT_AVAILABLE") and table:
         if key == "TABLE_NOT_AVAILABLE":
             return ConnectorError("data", f"Table {table} does not exist in this system.")
@@ -336,6 +337,7 @@ class _SoapSession:
 
     def call(self, fm: str, **kw: Any) -> dict[str, Any]:
         import urllib.error
+        import urllib.parse
         import urllib.request
 
         req = urllib.request.Request(self.url, data=soap_envelope(fm, kw), method="POST", headers={
@@ -355,7 +357,8 @@ class _SoapSession:
                 return soap_parse(e.read())  # SOAP faults come back as HTTP 500
             raise CommunicationError("COMMUNICATION", f"HTTP {e.code}") from None
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            raise CommunicationError("COMMUNICATION", str(getattr(e, "reason", e))) from None
+            port = urllib.parse.urlsplit(self.url).port
+            raise CommunicationError("COMMUNICATION", f"Port {port}: {getattr(e, 'reason', e)}") from None
 
 
 class SoapConnector(RfcConnector):

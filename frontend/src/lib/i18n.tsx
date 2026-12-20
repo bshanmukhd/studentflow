@@ -29,6 +29,13 @@ const DICT: Dict = {
   'top.theme.light': { en: 'Switch to light mode', de: 'Helles Design' },
   'top.projector': { en: 'Projector mode (larger text)', de: 'Beamer-Modus (größere Schrift)' },
   'top.language': { en: 'Deutsch', de: 'English' },
+  'top.quit': { en: 'Quit', de: 'Beenden' },
+  'top.quitConfirm': { en: 'Quit StudentFlow? Your data stay on this computer.', de: 'StudentFlow beenden? Deine Daten bleiben auf diesem Computer.' },
+  'top.stopped': { en: 'StudentFlow has stopped.', de: 'StudentFlow wurde beendet.' },
+  'top.stoppedHint': { en: 'You can close this tab. Double-click StudentFlow to start it again.', de: 'Du kannst diesen Tab schließen. Doppelklick auf StudentFlow startet es wieder.' },
+  'top.diagnostics': { en: 'Copy diagnostics', de: 'Diagnose kopieren' },
+  'top.diagnosticsHint': { en: 'Copies versions, connection states and the end of the log (no passwords) to send with a problem report.', de: 'Kopiert Versionen, Verbindungsstatus und das Ende des Protokolls (ohne Passwörter) für eine Fehlermeldung.' },
+  'top.copied': { en: 'Copied', de: 'Kopiert' },
 
   // filter bar
   'f.filters': { en: 'Filters', de: 'Filter' },
