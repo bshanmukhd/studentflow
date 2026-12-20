@@ -1,7 +1,50 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "api", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd backend && SF_RELOAD=1 SF_SELF_CHECK_ENABLED=1 $HOME/.local/bin/uv run studentflow"], "port": 8000 },
-    { "name": "web", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd frontend && PATH=$HOME/.local/node/current/bin:$PATH npm run dev -- --host 127.0.0.1"], "port": 5173 }
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && SF_RELOAD=1 SF_SELF_CHECK_ENABLED=1 SF_SELF_CHECK_DATA_MODE=real $HOME/.local/bin/uv run studentflow"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && PATH=$HOME/.local/node/current/bin:$PATH npm run dev -- --host 127.0.0.1"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "app8001",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && SF_PORT=8001 $HOME/.local/bin/uv run studentflow"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "web8001",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd frontend && SF_API=http://127.0.0.1:8001 PATH=$HOME/.local/node/current/bin:$PATH npm run dev -- --host 127.0.0.1 --port 5181 --strictPort"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "fresh8002",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && SF_PORT=8002 SF_DATA_DIR=/private/tmp/claude-501/s/282158949365/scratchpad/fresh $HOME/.local/bin/uv run studentflow"
+      ],
+      "port": 8002
+    }
   ]
 }

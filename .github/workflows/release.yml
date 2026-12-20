@@ -15,7 +15,7 @@ jobs:
         include:
           - os: windows-latest
             name: Windows
-          - os: macos-14  # Apple silicon
+          - os: macos-latest  # Apple silicon
             name: macOS-arm64
     runs-on: ${{ matrix.os }}
     defaults:
