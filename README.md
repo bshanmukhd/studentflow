@@ -12,6 +12,27 @@ Runs entirely on your machine; no data leaves it.
 All screenshots show the synthetic samples. `cd frontend && npm run screenshots` recreates them in `docs/screenshots/`
 from a throwaway server that only ever holds sample data.
 
+Version **1.0.0** – see the [changelog](#changelog).
+
+## Packaged app (Windows and macOS, no installation)
+
+`StudentFlow-<version>-Windows.zip` and `StudentFlow-<version>-macOS-arm64.zip` hold a double-click app with Python and
+the frontend inside; `START_HERE.pdf` explains starting it, the first run and what to do when something fails.
+It serves on 127.0.0.1 only (port 8000, else the next free one), keeps its data in the user's app-data folder and
+stores SAP passwords in the OS keychain. **Quit** and **Copy diagnostics** sit at the top right.
+
+Build on the target OS (PyInstaller cannot cross-compile):
+
+```bash
+cd frontend && npm run build && cd ..
+cd backend && uv run --with pyinstaller pyinstaller --noconfirm --distpath ../dist ../packaging/studentflow.spec && cd ..
+uv run --project backend python packaging/check_bundle.py dist/StudentFlow     # fails on secrets or local data
+uv run --project backend python packaging/start_here.py dist/START_HERE.pdf
+```
+
+`.github/workflows/release.yml` builds and smoke-tests both zips, but only in a private copy of this repository
+(Actions → release → Run workflow; the zips are the run's artifacts).
+
 ## Start
 
 ```bash
@@ -325,3 +346,16 @@ Measured on a synthetic log of 100,000 events (7,700 cases): import 0.8 s; filte
 KPIs, cohort, cases and root cause each answer in under 0.3 s. The full diagnosis is computed once per dataset in the
 background after import and cached.
 
+## Changelog
+
+### 1.0.0 – 2026-12-20
+- Packaged app for Windows and macOS (Apple silicon): double-click, browser opens, Quit button, data in the
+  app-data folder, Copy diagnostics, START_HERE.pdf.
+- Student page: the process map of each sales order next to the material list; click an activity for its SAP
+  documents (quantities, vendor, net value, goods receipt and order status, transaction to open them).
+- The synthetic course sample builds its event log too; new SAP connections default to HTTPS when the RFC SDK
+  is missing; clearer message when the SAP port is blocked.
+
+### 0.1.0
+- Course view, live SAP loading (RFC, SOAP-RFC over HTTPS, HANA), event logs from raw SAP tables, process map,
+  variants, conformance, KPIs, student and cohort views, root cause analysis, student self-check.

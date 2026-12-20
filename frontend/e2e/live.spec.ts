@@ -4,13 +4,13 @@ test('a folder connection loads P2P, shows its status and the data-as-of line; p
   await page.goto('/data')
   await page.getByRole('link', { name: 'SAP connections' }).first().click()
   await expect(page.getByRole('heading', { name: 'SAP connections' })).toBeVisible()
-  await expect(page.getByTestId('no-sdk')).toBeVisible() // no SAP SDK on the test machine
 
   await page.getByRole('button', { name: 'Add connection' }).click()
   const form = page.getByTestId('conn-form')
   await form.getByRole('textbox', { name: 'Name' }).fill('Exports 204')
   await form.getByLabel('Source').selectOption('folder')
   await form.getByRole('textbox', { name: 'Folder' }).fill('/tmp/sf-e2e/sap204')
+  await form.getByLabel('Make-to-Order (sales and production)').uncheck() // preset without the SDK
   await form.getByLabel('Procure-to-Pay (MM purchasing)').check()
   await form.getByRole('button', { name: 'Save' }).click()
 
@@ -36,4 +36,7 @@ test('a folder connection loads P2P, shows its status and the data-as-of line; p
   })
   expect(await r.text()).not.toContain('n0t-returned')
   expect(await (await request.get('/api/sap/connections')).text()).not.toContain('n0t-returned')
+  // with an RFC connection and no SAP SDK on the test machine, the page says so
+  await page.goto('/data/live')
+  await expect(page.getByTestId('no-sdk')).toBeVisible()
 })

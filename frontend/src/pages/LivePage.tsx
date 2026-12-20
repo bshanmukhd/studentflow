@@ -42,9 +42,10 @@ export function LivePage() {
         <h1 className="mr-auto text-xl font-semibold">{t('live.title')}</h1>
         <Button variant="primary" icon={<Plus size={16} aria-hidden />} onClick={() => setAdding(true)} disabled={adding}>{t('live.add')}</Button>
       </div>
-      {!sdk && <p className="rounded-lg bg-warn-soft px-3 py-2 text-[0.92em]" data-testid="no-sdk">{t('live.noSdk')}</p>}
+      {!sdk && connections.some((c) => c.kind === 'rfc') && <p className="rounded-lg bg-warn-soft px-3 py-2 text-[0.92em]" data-testid="no-sdk">{t('live.noSdk')}</p>}
       <p className="text-[0.92em] text-muted">{t('live.readOnly')}</p>
-      {adding && <ConnForm initial={NEW} onDone={() => setAdding(false)} />}
+      {/* without the RFC SDK (always so in the packaged app) a new connection starts as HTTPS with Make-to-Order */}
+      {adding && <ConnForm initial={sdk ? NEW : { ...NEW, kind: 'soap', params: { lang: 'EN' }, templates: ['mto'] }} onDone={() => setAdding(false)} />}
       {connections.map((c) => <ConnCard key={c.id} c={c} />)}
       {!connections.length && !adding && <Card><p className="text-muted">{t('live.none')}</p></Card>}
     </div>

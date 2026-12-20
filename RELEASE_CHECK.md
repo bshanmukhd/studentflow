@@ -1,0 +1,23 @@
+# Release check – StudentFlow 1.0.0
+
+What was tested on which system before sending the release. "–" means not tested.
+
+| Check | macOS 27 arm64 (build Mac) | macOS 14 arm64 (GitHub runner) | Windows (GitHub runner) | Clean machine / VM |
+|---|---|---|---|---|
+| All backend tests (258) | ✅ | pending | pending | – |
+| E2E test: SAP connections page | ✅ | – | – | – |
+| Bundle check: no .env, databases, logs, keys or password assignments | ✅ | pending | pending | – |
+| Bundle check: SAP host and user of the developer's connection not in the bundle | ✅ | – | – | – |
+| Starts without Python/Node on PATH, empty data folder | ✅ (`env -i`, PATH=/usr/bin:/bin) | pending | pending | – |
+| Browser opens on /course; second start only reopens it | ✅ start; reopen by code, not clicked | – | – | – |
+| Load synthetic sample, course overview, student page with process map and documents | ✅ | – | – | – |
+| Live SAP connection from the packaged app | – (tested in the dev app against client 101 only) | – | – | – |
+| Quit button stops the server | ✅ | pending (POST /api/quit) | pending (POST /api/quit) | – |
+| Restart keeps data | ✅ | – | – | – |
+| Log has no student IDs or passwords | ✅ | – | – | – |
+| Gatekeeper / SmartScreen steps in START_HERE.pdf | – (app was built locally, so no quarantine flag) | – | – | – |
+
+Not done: a test on a clean machine or VM (no Python, Node or developer tools) and on Windows by hand. Before relying
+on the Windows build, someone should double-click it once on a real Windows PC and go through START_HERE.pdf.
+
+Sizes: StudentFlow-1.0.0-macOS-arm64.zip 161 MB · Windows zip: pending · START_HERE.pdf 0.3 MB
